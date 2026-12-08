@@ -10,8 +10,13 @@ from inspect_ai.dataset import Sample, hf_dataset
 from inspect_ai.scorer import Metric, SampleScore, Score, Scorer, Target, metric, scorer
 from inspect_ai.solver import TaskState, generate
 
+# Original DaLA release, kept under the `dala` task name for comparability.
+# `giannor/dala` now redirects to the org repo; its `main` holds the original data.
 DEFAULT_HUGGING_FACE_ID = "danish-foundation-models/dala"
-DEFAULT_REVISION = "v2"
+DEFAULT_REVISION: str | None = "d4e061834441fdde0ab93a34ae534deb51b58d2c"
+# Oct26-Nov26 release, exposed as the `dala-oct26-nov26-v2` task.
+OCT26_NOV26_V2_HUGGING_FACE_ID = "danish-foundation-models/dala"
+OCT26_NOV26_V2_REVISION = "v2"
 DEFAULT_SPLIT = "test"
 DEFAULT_MAX_GEN_TOKS = 8
 DEFAULT_TEMPERATURE = 0.0
@@ -53,6 +58,68 @@ def dala(
     seed: int | None = None,
     limit: int | None = None,
     preferred_metric: str | None = None,
+) -> Task:
+    return _build_dala_task(
+        hugging_face_id=hugging_face_id,
+        revision=revision,
+        split=split,
+        prompt_template=prompt_template,
+        text_field=text_field,
+        label_field=label_field,
+        max_gen_toks=max_gen_toks,
+        temperature=temperature,
+        shuffle=shuffle,
+        seed=seed,
+        limit=limit,
+        preferred_metric=preferred_metric,
+    )
+
+
+@task(name="dala-oct26-nov26-v2")
+def dala_oct26_nov26_v2(
+    hugging_face_id: str = OCT26_NOV26_V2_HUGGING_FACE_ID,
+    revision: str | None = OCT26_NOV26_V2_REVISION,
+    split: str = DEFAULT_SPLIT,
+    prompt_template: str = DEFAULT_PROMPT_TEMPLATE,
+    text_field: str = DEFAULT_TEXT_FIELD,
+    label_field: str = DEFAULT_LABEL_FIELD,
+    max_gen_toks: int = DEFAULT_MAX_GEN_TOKS,
+    temperature: float = DEFAULT_TEMPERATURE,
+    shuffle: bool = False,
+    seed: int | None = None,
+    limit: int | None = None,
+    preferred_metric: str | None = None,
+) -> Task:
+    return _build_dala_task(
+        hugging_face_id=hugging_face_id,
+        revision=revision,
+        split=split,
+        prompt_template=prompt_template,
+        text_field=text_field,
+        label_field=label_field,
+        max_gen_toks=max_gen_toks,
+        temperature=temperature,
+        shuffle=shuffle,
+        seed=seed,
+        limit=limit,
+        preferred_metric=preferred_metric,
+    )
+
+
+def _build_dala_task(
+    *,
+    hugging_face_id: str,
+    revision: str | None,
+    split: str,
+    prompt_template: str,
+    text_field: str,
+    label_field: str,
+    max_gen_toks: int,
+    temperature: float,
+    shuffle: bool,
+    seed: int | None,
+    limit: int | None,
+    preferred_metric: str | None,
 ) -> Task:
     # Exporters can read this from recorded task_args to override display defaults.
     _ = preferred_metric

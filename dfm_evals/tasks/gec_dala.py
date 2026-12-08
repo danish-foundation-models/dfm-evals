@@ -7,9 +7,15 @@ from inspect_ai.dataset import Sample, hf_dataset
 from inspect_ai.scorer import Score, Scorer, Target, mean, scorer, stderr
 from inspect_ai.solver import TaskState, generate
 
+# Original DaLA-gen release, kept under the `gec_dala` task name for comparability.
+# `giannor/dala_gen_v3` now redirects to the org repo; its `main` holds the original data.
 DEFAULT_HUGGING_FACE_ID = "danish-foundation-models/dala_gen"
-DEFAULT_REVISION = "v2"
+DEFAULT_REVISION: str | None = "01295459c9fe80d0a5e80290b9a2108a23f748cd"
 DEFAULT_DATASET_NAME = "gec_dala"
+# Oct26-Nov26 release, exposed as the `gec_dala-oct26-nov26-v2` task.
+OCT26_NOV26_V2_HUGGING_FACE_ID = "danish-foundation-models/dala_gen"
+OCT26_NOV26_V2_REVISION = "v2"
+OCT26_NOV26_V2_DATASET_NAME = ""
 DEFAULT_PROMPT_TEMPLATE = """Givet følgende sætning på dansk, afgør om den er grammatisk korrekt eller ukorrekt.
 - Hvis den er ukorrekt, skal du outputte den rettede version.
 - Hvis den er korrekt, skal du outputte den originale sætning.
@@ -53,6 +59,84 @@ def gec_dala(
     seed: int | None = None,
     limit: int | None = None,
     preferred_metric: str | None = None,
+) -> Task:
+    return _build_gec_dala_task(
+        hugging_face_id=hugging_face_id,
+        revision=revision,
+        dataset_name=dataset_name,
+        split=split,
+        training_split=training_split,
+        validation_split=validation_split,
+        test_split=test_split,
+        prompt_template=prompt_template,
+        input_field=input_field,
+        target_field=target_field,
+        max_gen_toks=max_gen_toks,
+        temperature=temperature,
+        shuffle=shuffle,
+        seed=seed,
+        limit=limit,
+        preferred_metric=preferred_metric,
+    )
+
+
+@task(name="gec_dala-oct26-nov26-v2")
+def gec_dala_oct26_nov26_v2(
+    hugging_face_id: str = OCT26_NOV26_V2_HUGGING_FACE_ID,
+    revision: str | None = OCT26_NOV26_V2_REVISION,
+    dataset_name: str = OCT26_NOV26_V2_DATASET_NAME,
+    split: str = DEFAULT_SPLIT,
+    training_split: str = DEFAULT_TRAINING_SPLIT,
+    validation_split: str = DEFAULT_VALIDATION_SPLIT,
+    test_split: str = DEFAULT_TEST_SPLIT,
+    prompt_template: str = DEFAULT_PROMPT_TEMPLATE,
+    input_field: str = DEFAULT_INPUT_FIELD,
+    target_field: str = DEFAULT_TARGET_FIELD,
+    max_gen_toks: int = DEFAULT_MAX_GEN_TOKS,
+    temperature: float = DEFAULT_TEMPERATURE,
+    shuffle: bool = False,
+    seed: int | None = None,
+    limit: int | None = None,
+    preferred_metric: str | None = None,
+) -> Task:
+    return _build_gec_dala_task(
+        hugging_face_id=hugging_face_id,
+        revision=revision,
+        dataset_name=dataset_name,
+        split=split,
+        training_split=training_split,
+        validation_split=validation_split,
+        test_split=test_split,
+        prompt_template=prompt_template,
+        input_field=input_field,
+        target_field=target_field,
+        max_gen_toks=max_gen_toks,
+        temperature=temperature,
+        shuffle=shuffle,
+        seed=seed,
+        limit=limit,
+        preferred_metric=preferred_metric,
+    )
+
+
+def _build_gec_dala_task(
+    *,
+    hugging_face_id: str,
+    revision: str | None,
+    dataset_name: str,
+    split: str,
+    training_split: str,
+    validation_split: str,
+    test_split: str,
+    prompt_template: str,
+    input_field: str,
+    target_field: str,
+    max_gen_toks: int,
+    temperature: float,
+    shuffle: bool,
+    seed: int | None,
+    limit: int | None,
+    preferred_metric: str | None,
 ) -> Task:
     # Exporters can read this from recorded task_args to override display defaults.
     _ = preferred_metric
