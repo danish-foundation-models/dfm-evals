@@ -7,7 +7,8 @@ from inspect_ai.dataset import Sample, hf_dataset
 from inspect_ai.scorer import Score, Scorer, Target, mean, scorer, stderr
 from inspect_ai.solver import TaskState, generate
 
-DEFAULT_HUGGING_FACE_ID = "giannor/dala_gen_v3"
+DEFAULT_HUGGING_FACE_ID = "danish-foundation-models/dala_gen"
+DEFAULT_REVISION = "v2"
 DEFAULT_DATASET_NAME = "gec_dala"
 DEFAULT_PROMPT_TEMPLATE = """Givet følgende sætning på dansk, afgør om den er grammatisk korrekt eller ukorrekt.
 - Hvis den er ukorrekt, skal du outputte den rettede version.
@@ -37,6 +38,7 @@ SplitName = Literal["train", "val", "test"]
 @task(name="gec_dala")
 def gec_dala(
     hugging_face_id: str = DEFAULT_HUGGING_FACE_ID,
+    revision: str | None = DEFAULT_REVISION,
     dataset_name: str = DEFAULT_DATASET_NAME,
     split: str = DEFAULT_SPLIT,
     training_split: str = DEFAULT_TRAINING_SPLIT,
@@ -69,6 +71,7 @@ def gec_dala(
     dataset_kwargs: dict[str, Any] = {
         "path": hugging_face_id,
         "split": resolved_split,
+        "revision": revision or None,
         "sample_fields": lambda record: record_to_sample(
             record=record,
             prompt_template=prompt_template,

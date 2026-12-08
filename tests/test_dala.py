@@ -50,3 +50,21 @@ def test_dala_scorer_uses_scalar_metric_registration() -> None:
 
     assert isinstance(metrics, list)
     assert len(metrics) == 2
+
+
+def test_dala_loads_pinned_dataset_revision(monkeypatch) -> None:
+    import dfm_evals.tasks.dala as dala_module
+    from inspect_ai.dataset import MemoryDataset, Sample
+
+    calls: list[dict[str, object]] = []
+
+    def fake_hf_dataset(**kwargs: object) -> MemoryDataset:
+        calls.append(dict(kwargs))
+        return MemoryDataset([Sample(input="x", target="correct")])
+
+    monkeypatch.setattr(dala_module, "hf_dataset", fake_hf_dataset)
+
+    dala_module.dala()
+
+    assert calls[0]["path"] == "danish-foundation-models/dala"
+    assert calls[0]["revision"] == "v2"

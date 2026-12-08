@@ -10,7 +10,8 @@ from inspect_ai.dataset import Sample, hf_dataset
 from inspect_ai.scorer import Metric, SampleScore, Score, Scorer, Target, metric, scorer
 from inspect_ai.solver import TaskState, generate
 
-DEFAULT_HUGGING_FACE_ID = "giannor/dala"
+DEFAULT_HUGGING_FACE_ID = "danish-foundation-models/dala"
+DEFAULT_REVISION = "v2"
 DEFAULT_SPLIT = "test"
 DEFAULT_MAX_GEN_TOKS = 8
 DEFAULT_TEMPERATURE = 0.0
@@ -41,6 +42,7 @@ _LABEL_ALIASES = {
 @task(name="dala")
 def dala(
     hugging_face_id: str = DEFAULT_HUGGING_FACE_ID,
+    revision: str | None = DEFAULT_REVISION,
     split: str = DEFAULT_SPLIT,
     prompt_template: str = DEFAULT_PROMPT_TEMPLATE,
     text_field: str = DEFAULT_TEXT_FIELD,
@@ -64,6 +66,7 @@ def dala(
         dataset=hf_dataset(
             path=hugging_face_id,
             split=normalized_split,
+            revision=revision or None,
             sample_fields=lambda record: record_to_sample(
                 record=record,
                 prompt_template=prompt_template,

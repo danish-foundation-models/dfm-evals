@@ -92,3 +92,22 @@ def test_gec_dala_scorer_registers_exact_match_metric() -> None:
 
     assert isinstance(metrics, dict)
     assert "exact_match" in metrics
+
+
+def test_gec_dala_loads_pinned_dataset_revision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from inspect_ai.dataset import MemoryDataset, Sample
+
+    calls: list[dict[str, object]] = []
+
+    def fake_hf_dataset(**kwargs: object) -> MemoryDataset:
+        calls.append(dict(kwargs))
+        return MemoryDataset([Sample(input="x", target="correct")])
+
+    monkeypatch.setattr(gec_dala_module, "hf_dataset", fake_hf_dataset)
+
+    gec_dala_module.gec_dala()
+
+    assert calls[0]["path"] == "danish-foundation-models/dala_gen"
+    assert calls[0]["revision"] == "v2"
