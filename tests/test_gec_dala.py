@@ -92,3 +92,42 @@ def test_gec_dala_scorer_registers_exact_match_metric() -> None:
 
     assert isinstance(metrics, dict)
     assert "exact_match" in metrics
+
+
+def _capture_hf_dataset_calls(
+    monkeypatch: pytest.MonkeyPatch,
+) -> list[dict[str, object]]:
+    from inspect_ai.dataset import MemoryDataset, Sample
+
+    calls: list[dict[str, object]] = []
+
+    def fake_hf_dataset(**kwargs: object) -> MemoryDataset:
+        calls.append(dict(kwargs))
+        return MemoryDataset([Sample(input="x", target="y")])
+
+    monkeypatch.setattr(gec_dala_module, "hf_dataset", fake_hf_dataset)
+    return calls
+
+
+def test_gec_dala_keeps_original_dataset(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _capture_hf_dataset_calls(monkeypatch)
+    gec_dala_module.gec_dala()
+
+    assert calls[0]["path"] == "danish-foundation-models/dala_gen"
+    assert calls[0]["revision"] == "01295459c9fe80d0a5e80290b9a2108a23f748cd"
+
+
+def test_gec_dala_oct26_nov26_v2_loads_pinned_dataset_revision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from inspect_ai._util.registry import registry_info
+
+    calls = _capture_hf_dataset_calls(monkeypatch)
+    gec_dala_module.gec_dala_oct26_nov26_v2()
+
+    assert calls[0]["path"] == "danish-foundation-models/dala_gen"
+    assert calls[0]["revision"] == "v2"
+    assert "name" not in calls[0]
+    assert registry_info(gec_dala_module.gec_dala_oct26_nov26_v2).name.endswith(
+        "gec_dala-oct26-nov26-v2"
+    )

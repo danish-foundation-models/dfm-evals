@@ -50,3 +50,40 @@ def test_dala_scorer_uses_scalar_metric_registration() -> None:
 
     assert isinstance(metrics, list)
     assert len(metrics) == 2
+
+
+def _capture_hf_dataset_calls(monkeypatch) -> list[dict[str, object]]:
+    import dfm_evals.tasks.dala as dala_module
+    from inspect_ai.dataset import MemoryDataset, Sample
+
+    calls: list[dict[str, object]] = []
+
+    def fake_hf_dataset(**kwargs: object) -> MemoryDataset:
+        calls.append(dict(kwargs))
+        return MemoryDataset([Sample(input="x", target="correct")])
+
+    monkeypatch.setattr(dala_module, "hf_dataset", fake_hf_dataset)
+    return calls
+
+
+def test_dala_keeps_original_dataset(monkeypatch) -> None:
+    from dfm_evals.tasks.dala import dala
+
+    calls = _capture_hf_dataset_calls(monkeypatch)
+    dala()
+
+    assert calls[0]["path"] == "danish-foundation-models/dala"
+    assert calls[0]["revision"] == "d4e061834441fdde0ab93a34ae534deb51b58d2c"
+
+
+def test_dala_oct26_nov26_v2_loads_pinned_dataset_revision(monkeypatch) -> None:
+    from inspect_ai._util.registry import registry_info
+
+    from dfm_evals.tasks.dala import dala_oct26_nov26_v2
+
+    calls = _capture_hf_dataset_calls(monkeypatch)
+    dala_oct26_nov26_v2()
+
+    assert calls[0]["path"] == "danish-foundation-models/dala"
+    assert calls[0]["revision"] == "v2"
+    assert registry_info(dala_oct26_nov26_v2).name.endswith("dala-oct26-nov26-v2")

@@ -4,6 +4,8 @@ import types
 from functools import lru_cache
 from pathlib import Path
 
+import pytest
+
 
 def _install_trueskill_stub() -> None:
     if "trueskill" in sys.modules:
@@ -564,19 +566,22 @@ def test_export_inspect_logs_overwrites_stable_paths_on_rerun(
     assert first_instance_rows == second_instance_rows
 
 
-def test_extract_inspect_results_marks_default_preferred_metric_for_gec_dala() -> None:
+@pytest.mark.parametrize("task_name", ["gec_dala", "gec_dala-oct26-nov26-v2"])
+def test_extract_inspect_results_marks_default_preferred_metric_for_gec_dala(
+    task_name: str,
+) -> None:
     modules = _modules()
     eee_export_module = modules["eee_export_module"]
     eval_log = types.SimpleNamespace(
         results=types.SimpleNamespace(
             scores=[
                 types.SimpleNamespace(
-                    name="gleu",
+                    name="exact_match",
                     params={},
                     metrics={"mean": types.SimpleNamespace(name="mean", value=0.42)},
                 ),
                 types.SimpleNamespace(
-                    name="exact",
+                    name="gleu",
                     params={},
                     metrics={"mean": types.SimpleNamespace(name="mean", value=0.18)},
                 ),
@@ -587,7 +592,7 @@ def test_extract_inspect_results_marks_default_preferred_metric_for_gec_dala() -
 
     results = eee_export_module._extract_inspect_results(
         eval_log=eval_log,
-        task_name="gec_dala",
+        task_name=task_name,
         display_task_name=None,
         source_data={"dataset_name": "demo", "source_type": "other"},
         evaluation_timestamp="1234.0",
@@ -597,12 +602,12 @@ def test_extract_inspect_results_marks_default_preferred_metric_for_gec_dala() -
     by_name = {result["evaluation_name"]: result for result in results}
 
     assert (
-        by_name["gec_dala/gleu/mean"]["metric_config"]["additional_details"][
+        by_name[f"{task_name}/exact_match/mean"]["metric_config"]["additional_details"][
             "preferred_for_display"
         ]
         == "true"
     )
-    assert "additional_details" not in by_name["gec_dala/exact/mean"]["metric_config"]
+    assert "additional_details" not in by_name[f"{task_name}/gleu/mean"]["metric_config"]
 
 
 def test_extract_inspect_results_prefers_explicit_metric_override_over_default() -> None:
