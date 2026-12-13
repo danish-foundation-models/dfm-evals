@@ -28,6 +28,21 @@ DEFAULT_LABEL_FIELD = "label"
 VALID_LABELS = ("correct", "incorrect")
 
 SplitName = Literal["train", "val", "test", "full_train"]
+# Splits each release publishes on Hugging Face (v2 has no `full_train`).
+ORIGINAL_SPLITS: tuple[SplitName, ...] = ("train", "val", "test", "full_train")
+OCT26_NOV26_V2_SPLITS: tuple[SplitName, ...] = ("train", "val", "test")
+_SPLIT_ALIASES: dict[str, SplitName] = {
+    "train": "train",
+    "training": "train",
+    "val": "val",
+    "valid": "val",
+    "validation": "val",
+    "dev": "val",
+    "test": "test",
+    "full_train": "full_train",
+    "full-train": "full_train",
+    "fulltrain": "full_train",
+}
 
 _RE_FIRST_LABEL = re.compile(
     r"\b(incorrect|correct|ukorrekt|korrekt|forkert|ja|nej)\b",
@@ -72,6 +87,7 @@ def dala(
         seed=seed,
         limit=limit,
         preferred_metric=preferred_metric,
+        available_splits=ORIGINAL_SPLITS,
     )
 
 
@@ -103,6 +119,7 @@ def dala_oct26_nov26_v2(
         seed=seed,
         limit=limit,
         preferred_metric=preferred_metric,
+        available_splits=OCT26_NOV26_V2_SPLITS,
     )
 
 
@@ -120,6 +137,7 @@ def _build_dala_task(
     seed: int | None,
     limit: int | None,
     preferred_metric: str | None,
+    available_splits: tuple[SplitName, ...],
 ) -> Task:
     # Exporters can read this from recorded task_args to override display defaults.
     _ = preferred_metric
@@ -127,7 +145,7 @@ def _build_dala_task(
     if max_gen_toks < 1:
         raise ValueError("`max_gen_toks` must be >= 1.")
 
-    normalized_split = _normalize_split_name(split)
+    normalized_split = _normalize_split_name(split, available_splits)
 
     return Task(
         dataset=hf_dataset(
@@ -150,25 +168,20 @@ def _build_dala_task(
     )
 
 
-def _normalize_split_name(split: str) -> SplitName:
+def _normalize_split_name(
+    split: str, available_splits: tuple[SplitName, ...] = ORIGINAL_SPLITS
+) -> SplitName:
     normalized = split.strip().lower()
-    match normalized:
-        case "train" | "training":
-            return "train"
-        case "val" | "valid" | "validation" | "dev":
-            return "val"
-        case "test":
-            return "test"
-        case "full_train" | "full-train" | "fulltrain":
-            return "full_train"
-        case "":
-            raise ValueError("`split` must be a non-empty string.")
-        case _:
-            raise ValueError(
-                f"Unsupported split '{split}'. Supported values: "
-                "['dev', 'full-train', 'full_train', 'fulltrain', "
-                "'test', 'train', 'training', 'val', 'valid', 'validation']"
-            )
+    if not normalized:
+        raise ValueError("`split` must be a non-empty string.")
+
+    resolved = _SPLIT_ALIASES.get(normalized)
+    if resolved is None or resolved not in available_splits:
+        supported = sorted(
+            alias for alias, name in _SPLIT_ALIASES.items() if name in available_splits
+        )
+        raise ValueError(f"Unsupported split '{split}'. Supported values: {supported}")
+    return resolved
 
 
 def record_to_sample(

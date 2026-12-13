@@ -87,3 +87,12 @@ def test_dala_oct26_nov26_v2_loads_pinned_dataset_revision(monkeypatch) -> None:
     assert calls[0]["path"] == "danish-foundation-models/dala"
     assert calls[0]["revision"] == "v2"
     assert registry_info(dala_oct26_nov26_v2).name.endswith("dala-oct26-nov26-v2")
+
+
+def test_dala_still_supports_full_train_split(monkeypatch) -> None:
+    from dfm_evals.tasks.dala import dala
+
+    calls = _capture_hf_dataset_calls(monkeypatch)
+    dala(split="full-train")
+
+    assert calls[0]["split"] == "full_train"
