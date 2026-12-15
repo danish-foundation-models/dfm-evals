@@ -1,63 +1,47 @@
-# Replace or extend this owner with your GitHub user or team if preferred.
-# GitHub also accepts email addresses linked to a user account.
+# Code owners for dfm-evals. See docs/github-review-guardrails.md.
+#
+# The last matching pattern wins, so the order of the sections matters:
+#   1. Shared code is owned by the maintainers team.
+#   2. Evals, their tests and the README have no owner: one approval from
+#      anyone with write access is enough.
+#   3. An eval with an owner lists that owner and the maintainers team. The
+#      team is there so the owner's own PRs can still be approved, because
+#      GitHub does not count a PR author's approval.
+#   4. .github/ comes last, so changes to ownership always need a maintainer.
 
-/.github/ @rlrs
-/.gitignore @rlrs
-/README.md @rlrs
-/pyproject.toml @rlrs
-/uv.lock @rlrs
+# 1. Shared code: CLI, registry, scorers, tournament, sandboxes, configs,
+#    packaging, docs and LUMI tooling.
+*                                                 @danish-foundation-models/dfm-evals
 
-/configs/ @rlrs
-/docs/ @rlrs
-/lumi/ @rlrs
+# 2. No owner.
+/dfm_evals/tasks/
+/tests/
+/README.md
 
-/dfm_evals/__init__.py @rlrs
-/dfm_evals/_exports.py @rlrs
-/dfm_evals/_registry.py @rlrs
-/dfm_evals/cli.py @rlrs
-/dfm_evals/eee_export.py @rlrs
-/dfm_evals/eval-sets.yaml @rlrs
-/dfm_evals/hf_eval_yaml.py @rlrs
-/dfm_evals/sandboxes/ @rlrs
-/dfm_evals/scorers/ @rlrs
-/dfm_evals/tournament/ @rlrs
-/dfm_evals/vllm_patches.py @rlrs
-/dfm_evals/vllm_serve.py @rlrs
+# ...except task discovery and the tests of shared code.
+/dfm_evals/tasks/__init__.py                      @danish-foundation-models/dfm-evals
+/tests/test_artifact_root_defaults.py             @danish-foundation-models/dfm-evals
+/tests/test_cli.py                                @danish-foundation-models/dfm-evals
+/tests/test_gleu.py                               @danish-foundation-models/dfm-evals
+/tests/test_hf_eval_yaml.py                       @danish-foundation-models/dfm-evals
+/tests/test_registry.py                           @danish-foundation-models/dfm-evals
+/tests/test_results_table.py                      @danish-foundation-models/dfm-evals
+/tests/test_salvage_eval.py                       @danish-foundation-models/dfm-evals
+/tests/test_tournament_*.py                       @danish-foundation-models/dfm-evals
+/tests/test_upcast_modelopt_checkpoint_to_bf16.py @danish-foundation-models/dfm-evals
+/tests/test_view_script.py                        @danish-foundation-models/dfm-evals
+/tests/test_vllm_patches.py                       @danish-foundation-models/dfm-evals
 
-/dfm_evals/tasks/__init__.py @rlrs
-/dfm_evals/tasks/bfcl/ @rlrs
-/dfm_evals/tasks/dala.py @rlrs
-/dfm_evals/tasks/danish_citizen_tests.py @rlrs
-/dfm_evals/tasks/ifeval_da.py @rlrs
-/dfm_evals/tasks/multi_wiki_qa.py @rlrs
-/dfm_evals/tasks/piqa.py @rlrs
-/dfm_evals/tasks/piqa/ @rlrs
-/dfm_evals/tasks/ruler/ @rlrs
-/dfm_evals/tasks/talemaader/ @rlrs
-/dfm_evals/tasks/wmt24pp.py @rlrs
+# 3. Evals with an owner.
+/dfm_evals/tasks/dala.py                          @N-essuno @danish-foundation-models/dfm-evals
+/tests/test_dala.py                               @N-essuno @danish-foundation-models/dfm-evals
+/dfm_evals/tasks/gec_dala.py                      @N-essuno @danish-foundation-models/dfm-evals
+/tests/test_gec_dala.py                           @N-essuno @danish-foundation-models/dfm-evals
 
-/tests/test_artifact_root_defaults.py @rlrs
-/tests/test_bfcl.py @rlrs
-/tests/test_cli.py @rlrs
-/tests/test_dala.py @rlrs
-/tests/test_danish_citizen_tests.py @rlrs
-/tests/test_gleu.py @rlrs
-/tests/test_hf_eval_yaml.py @rlrs
-/tests/test_ifeval_da.py @rlrs
-/tests/test_multi_wiki_qa.py @rlrs
-/tests/test_piqa.py @rlrs
-/tests/test_registry.py @rlrs
-/tests/test_results_table.py @rlrs
-/tests/test_ruler.py @rlrs
-/tests/test_tournament_add_models.py @rlrs
-/tests/test_tournament_config.py @rlrs
-/tests/test_tournament_eee_export.py @rlrs
-/tests/test_tournament_launch.py @rlrs
-/tests/test_tournament_model_resolution.py @rlrs
-/tests/test_tournament_provenance.py @rlrs
-/tests/test_tournament_resolve.py @rlrs
-/tests/test_tournament_responses.py @rlrs
-/tests/test_tournament_side_swap.py @rlrs
-/tests/test_tournament_view.py @rlrs
-/tests/test_upcast_modelopt_checkpoint_to_bf16.py @rlrs
-/tests/test_vllm_patches.py @rlrs
+/dfm_evals/tasks/daisy.py                         @JacobBITLABS @danish-foundation-models/dfm-evals
+/tests/test_daisy.py                              @JacobBITLABS @danish-foundation-models/dfm-evals
+
+/dfm_evals/tasks/talemaader/                      @oliverkinch @danish-foundation-models/dfm-evals
+
+# 4. Ownership itself.
+/.github/                                         @danish-foundation-models/dfm-evals

@@ -181,9 +181,8 @@ because the package entry point already points to
 If a new task needs packaged data files, update
 [`pyproject.toml`](pyproject.toml) so those files are included in built wheels.
 
-For the GitHub review setup that lets collaborators add new tasks while keeping
-core paths owned, see
-[`docs/github-review-guardrails.md`](docs/github-review-guardrails.md).
+For who has to approve a pull request, and how to become the owner of an eval,
+see [`docs/github-review-guardrails.md`](docs/github-review-guardrails.md).
 
 ### Add A Scorer
 
