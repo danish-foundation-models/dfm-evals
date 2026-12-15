@@ -6,7 +6,7 @@ The rules live in [`.github/CODEOWNERS`](../.github/CODEOWNERS).
 ## Who Approves What
 
 - **Shared code** is owned by the maintainers team,
-  `@danish-foundation-models/dfm-evals-maintainers`. That covers the CLI,
+  `@danish-foundation-models/dfm-evals`. That covers the CLI,
   registry (`_exports.py`), suites (`eval-sets.yaml`), scorers, tournament,
   sandboxes, configs, packaging, `docs/`, `lumi/` and `.github/`. A pull
   request that touches any of it needs a maintainer's approval.
@@ -30,8 +30,8 @@ maintain its dataset. To own one, add its paths to the "Evals with an owner"
 section of `.github/CODEOWNERS`, with yourself and the maintainers team:
 
 ```text
-/dfm_evals/tasks/my_task/    @you @danish-foundation-models/dfm-evals-maintainers
-/tests/test_my_task.py       @you @danish-foundation-models/dfm-evals-maintainers
+/dfm_evals/tasks/my_task/    @you @danish-foundation-models/dfm-evals
+/tests/test_my_task.py       @you @danish-foundation-models/dfm-evals
 ```
 
 The team is on the line because GitHub does not count a pull request author's

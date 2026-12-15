@@ -11,7 +11,7 @@
 
 # 1. Shared code: CLI, registry, scorers, tournament, sandboxes, configs,
 #    packaging, docs and LUMI tooling.
-*                                                 @danish-foundation-models/dfm-evals-maintainers
+*                                                 @danish-foundation-models/dfm-evals
 
 # 2. No owner.
 /dfm_evals/tasks/
@@ -19,29 +19,29 @@
 /README.md
 
 # ...except task discovery and the tests of shared code.
-/dfm_evals/tasks/__init__.py                      @danish-foundation-models/dfm-evals-maintainers
-/tests/test_artifact_root_defaults.py             @danish-foundation-models/dfm-evals-maintainers
-/tests/test_cli.py                                @danish-foundation-models/dfm-evals-maintainers
-/tests/test_gleu.py                               @danish-foundation-models/dfm-evals-maintainers
-/tests/test_hf_eval_yaml.py                       @danish-foundation-models/dfm-evals-maintainers
-/tests/test_registry.py                           @danish-foundation-models/dfm-evals-maintainers
-/tests/test_results_table.py                      @danish-foundation-models/dfm-evals-maintainers
-/tests/test_salvage_eval.py                       @danish-foundation-models/dfm-evals-maintainers
-/tests/test_tournament_*.py                       @danish-foundation-models/dfm-evals-maintainers
-/tests/test_upcast_modelopt_checkpoint_to_bf16.py @danish-foundation-models/dfm-evals-maintainers
-/tests/test_view_script.py                        @danish-foundation-models/dfm-evals-maintainers
-/tests/test_vllm_patches.py                       @danish-foundation-models/dfm-evals-maintainers
+/dfm_evals/tasks/__init__.py                      @danish-foundation-models/dfm-evals
+/tests/test_artifact_root_defaults.py             @danish-foundation-models/dfm-evals
+/tests/test_cli.py                                @danish-foundation-models/dfm-evals
+/tests/test_gleu.py                               @danish-foundation-models/dfm-evals
+/tests/test_hf_eval_yaml.py                       @danish-foundation-models/dfm-evals
+/tests/test_registry.py                           @danish-foundation-models/dfm-evals
+/tests/test_results_table.py                      @danish-foundation-models/dfm-evals
+/tests/test_salvage_eval.py                       @danish-foundation-models/dfm-evals
+/tests/test_tournament_*.py                       @danish-foundation-models/dfm-evals
+/tests/test_upcast_modelopt_checkpoint_to_bf16.py @danish-foundation-models/dfm-evals
+/tests/test_view_script.py                        @danish-foundation-models/dfm-evals
+/tests/test_vllm_patches.py                       @danish-foundation-models/dfm-evals
 
 # 3. Evals with an owner.
-/dfm_evals/tasks/dala.py                          @N-essuno @danish-foundation-models/dfm-evals-maintainers
-/tests/test_dala.py                               @N-essuno @danish-foundation-models/dfm-evals-maintainers
-/dfm_evals/tasks/gec_dala.py                      @N-essuno @danish-foundation-models/dfm-evals-maintainers
-/tests/test_gec_dala.py                           @N-essuno @danish-foundation-models/dfm-evals-maintainers
+/dfm_evals/tasks/dala.py                          @N-essuno @danish-foundation-models/dfm-evals
+/tests/test_dala.py                               @N-essuno @danish-foundation-models/dfm-evals
+/dfm_evals/tasks/gec_dala.py                      @N-essuno @danish-foundation-models/dfm-evals
+/tests/test_gec_dala.py                           @N-essuno @danish-foundation-models/dfm-evals
 
-/dfm_evals/tasks/daisy.py                         @JacobBITLABS @danish-foundation-models/dfm-evals-maintainers
-/tests/test_daisy.py                              @JacobBITLABS @danish-foundation-models/dfm-evals-maintainers
+/dfm_evals/tasks/daisy.py                         @JacobBITLABS @danish-foundation-models/dfm-evals
+/tests/test_daisy.py                              @JacobBITLABS @danish-foundation-models/dfm-evals
 
-/dfm_evals/tasks/talemaader/                      @oliverkinch @danish-foundation-models/dfm-evals-maintainers
+/dfm_evals/tasks/talemaader/                      @oliverkinch @danish-foundation-models/dfm-evals
 
 # 4. Ownership itself.
-/.github/                                         @danish-foundation-models/dfm-evals-maintainers
+/.github/                                         @danish-foundation-models/dfm-evals
