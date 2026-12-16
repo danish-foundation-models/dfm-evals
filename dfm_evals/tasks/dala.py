@@ -10,7 +10,13 @@ from inspect_ai.dataset import Sample, hf_dataset
 from inspect_ai.scorer import Metric, SampleScore, Score, Scorer, Target, metric, scorer
 from inspect_ai.solver import TaskState, generate
 
-DEFAULT_HUGGING_FACE_ID = "giannor/dala"
+# Original DaLA release, kept under the `dala` task name for comparability.
+# `giannor/dala` now redirects to the org repo; its `main` holds the original data.
+DEFAULT_HUGGING_FACE_ID = "danish-foundation-models/dala"
+DEFAULT_REVISION: str | None = "d4e061834441fdde0ab93a34ae534deb51b58d2c"
+# Oct26-Nov26 release, exposed as the `dala-oct26-nov26-v2` task.
+OCT26_NOV26_V2_HUGGING_FACE_ID = "danish-foundation-models/dala"
+OCT26_NOV26_V2_REVISION = "v2"
 DEFAULT_SPLIT = "test"
 DEFAULT_MAX_GEN_TOKS = 8
 DEFAULT_TEMPERATURE = 0.0
@@ -22,6 +28,21 @@ DEFAULT_LABEL_FIELD = "label"
 VALID_LABELS = ("correct", "incorrect")
 
 SplitName = Literal["train", "val", "test", "full_train"]
+# Splits each release publishes on Hugging Face (v2 has no `full_train`).
+ORIGINAL_SPLITS: tuple[SplitName, ...] = ("train", "val", "test", "full_train")
+OCT26_NOV26_V2_SPLITS: tuple[SplitName, ...] = ("train", "val", "test")
+_SPLIT_ALIASES: dict[str, SplitName] = {
+    "train": "train",
+    "training": "train",
+    "val": "val",
+    "valid": "val",
+    "validation": "val",
+    "dev": "val",
+    "test": "test",
+    "full_train": "full_train",
+    "full-train": "full_train",
+    "fulltrain": "full_train",
+}
 
 _RE_FIRST_LABEL = re.compile(
     r"\b(incorrect|correct|ukorrekt|korrekt|forkert|ja|nej)\b",
@@ -41,6 +62,7 @@ _LABEL_ALIASES = {
 @task(name="dala")
 def dala(
     hugging_face_id: str = DEFAULT_HUGGING_FACE_ID,
+    revision: str | None = DEFAULT_REVISION,
     split: str = DEFAULT_SPLIT,
     prompt_template: str = DEFAULT_PROMPT_TEMPLATE,
     text_field: str = DEFAULT_TEXT_FIELD,
@@ -52,18 +74,84 @@ def dala(
     limit: int | None = None,
     preferred_metric: str | None = None,
 ) -> Task:
+    return _build_dala_task(
+        hugging_face_id=hugging_face_id,
+        revision=revision,
+        split=split,
+        prompt_template=prompt_template,
+        text_field=text_field,
+        label_field=label_field,
+        max_gen_toks=max_gen_toks,
+        temperature=temperature,
+        shuffle=shuffle,
+        seed=seed,
+        limit=limit,
+        preferred_metric=preferred_metric,
+        available_splits=ORIGINAL_SPLITS,
+    )
+
+
+@task(name="dala-oct26-nov26-v2")
+def dala_oct26_nov26_v2(
+    hugging_face_id: str = OCT26_NOV26_V2_HUGGING_FACE_ID,
+    revision: str | None = OCT26_NOV26_V2_REVISION,
+    split: str = DEFAULT_SPLIT,
+    prompt_template: str = DEFAULT_PROMPT_TEMPLATE,
+    text_field: str = DEFAULT_TEXT_FIELD,
+    label_field: str = DEFAULT_LABEL_FIELD,
+    max_gen_toks: int = DEFAULT_MAX_GEN_TOKS,
+    temperature: float = DEFAULT_TEMPERATURE,
+    shuffle: bool = False,
+    seed: int | None = None,
+    limit: int | None = None,
+    preferred_metric: str | None = None,
+) -> Task:
+    return _build_dala_task(
+        hugging_face_id=hugging_face_id,
+        revision=revision,
+        split=split,
+        prompt_template=prompt_template,
+        text_field=text_field,
+        label_field=label_field,
+        max_gen_toks=max_gen_toks,
+        temperature=temperature,
+        shuffle=shuffle,
+        seed=seed,
+        limit=limit,
+        preferred_metric=preferred_metric,
+        available_splits=OCT26_NOV26_V2_SPLITS,
+    )
+
+
+def _build_dala_task(
+    *,
+    hugging_face_id: str,
+    revision: str | None,
+    split: str,
+    prompt_template: str,
+    text_field: str,
+    label_field: str,
+    max_gen_toks: int,
+    temperature: float,
+    shuffle: bool,
+    seed: int | None,
+    limit: int | None,
+    preferred_metric: str | None,
+    available_splits: tuple[SplitName, ...],
+) -> Task:
     # Exporters can read this from recorded task_args to override display defaults.
     _ = preferred_metric
 
     if max_gen_toks < 1:
         raise ValueError("`max_gen_toks` must be >= 1.")
 
-    normalized_split = _normalize_split_name(split)
+    normalized_split = _normalize_split_name(split, available_splits)
 
     return Task(
         dataset=hf_dataset(
             path=hugging_face_id,
             split=normalized_split,
+            revision=revision or None,
             sample_fields=lambda record: record_to_sample(
                 record=record,
                 prompt_template=prompt_template,
@@ -80,25 +168,20 @@ def dala(
     )
 
 
-def _normalize_split_name(split: str) -> SplitName:
+def _normalize_split_name(
+    split: str, available_splits: tuple[SplitName, ...] = ORIGINAL_SPLITS
+) -> SplitName:
     normalized = split.strip().lower()
-    match normalized:
-        case "train" | "training":
-            return "train"
-        case "val" | "valid" | "validation" | "dev":
-            return "val"
-        case "test":
-            return "test"
-        case "full_train" | "full-train" | "fulltrain":
-            return "full_train"
-        case "":
-            raise ValueError("`split` must be a non-empty string.")
-        case _:
-            raise ValueError(
-                f"Unsupported split '{split}'. Supported values: "
-                "['dev', 'full-train', 'full_train', 'fulltrain', "
-                "'test', 'train', 'training', 'val', 'valid', 'validation']"
-            )
+    if not normalized:
+        raise ValueError("`split` must be a non-empty string.")
+
+    resolved = _SPLIT_ALIASES.get(normalized)
+    if resolved is None or resolved not in available_splits:
+        supported = sorted(
+            alias for alias, name in _SPLIT_ALIASES.items() if name in available_splits
+        )
+        raise ValueError(f"Unsupported split '{split}'. Supported values: {supported}")
+    return resolved
 
 
 def record_to_sample(

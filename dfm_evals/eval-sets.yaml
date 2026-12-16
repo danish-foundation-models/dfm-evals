@@ -59,8 +59,8 @@ sets:
           - -T
           - max_gen_toks=128
       - danish-citizen-tests
-      - dala
-      - gec_dala
+      - dala-oct26-nov26-v2
+      - gec_dala-oct26-nov26-v2
       - name: wmt24pp-en-da
         args:
           - -T
