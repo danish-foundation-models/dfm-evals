@@ -51,10 +51,18 @@ DEFAULT_PREFERRED_INSPECT_METRICS = {
         "scorer": "linguistic-acceptability",
         "metric": "macro_f1",
     },
+    "dala-oct26-nov26-v2": {
+        "scorer": "linguistic-acceptability",
+        "metric": "macro_f1",
+    },
     "gec_dala": {
-        "scorer": "gleu",
+        "scorer": "exact_match",
         "metric": "mean",
-    }
+    },
+    "gec_dala-oct26-nov26-v2": {
+        "scorer": "exact_match",
+        "metric": "mean",
+    },
 }
 PREFERRED_METRIC_TASK_ARG_KEYS = (
     "preferred_metric",
