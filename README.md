@@ -2,6 +2,16 @@
 
 `dfm-evals` is a small extension package around `inspect_ai`.
 
+Read [`AGENTS.md`](AGENTS.md) before you change the repository. For a new
+session in the LUMI bench, start with:
+
+```bash
+cd /scratch/project_465002751/rasmus/dfm-evals
+git status --short --branch
+export UV_CACHE_DIR=/scratch/project_465002751/rasmus/.cache/uv
+export UV_PROJECT_ENVIRONMENT=/scratch/project_465002751/rasmus/.cache/venvs/dfm-evals
+```
+
 It provides:
 
 - local tasks and scorers
@@ -42,6 +52,8 @@ The `fundamentals` suite uses a mix of upstream Inspect tasks and local bare tas
 Base install:
 
 ```bash
+export UV_CACHE_DIR=/scratch/project_465002751/rasmus/.cache/uv
+export UV_PROJECT_ENVIRONMENT=/scratch/project_465002751/rasmus/.cache/venvs/dfm-evals
 uv sync
 ```
 

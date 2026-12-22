@@ -1,0 +1,40 @@
+sets:
+  apertus_distillation_ruler:
+    description: Fixed raw-prompt RULER panel for base/distilled Apertus, separate from distillation data
+    tasks:
+      - name: ruler
+        args: ["-T", "variant=niah_single_1", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=8192", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_single_3", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=8192", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_multikey_1", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=8192", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_multiquery", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=8192", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=vt", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=8192", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=qa_1", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=8192", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_single_1", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=32768", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_single_3", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=32768", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_multikey_1", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=32768", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_multiquery", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=32768", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=vt", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=32768", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=qa_1", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=32768", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_single_1", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=65536", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_single_3", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=65536", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_multikey_1", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=65536", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=niah_multiquery", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=65536", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=vt", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=65536", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]
+      - name: ruler
+        args: ["-T", "variant=qa_1", "-T", "num_samples=32", "-T", "seed=731947", "-T", "max_seq_length=65536", "-T", "tokenizer_backend=hf", "-T", "tokenizer_model={{target_model}}", "-T", "completion_tokens=256", "-T", "max_gen_toks=256", "-T", "context_buffer_tokens=512"]

@@ -2,6 +2,8 @@ import threading
 import time
 
 from dfm_evals.vllm_patches import (
+    _extract_qwen_tool_content,
+    _extract_tagged_blocks,
     apply_hermes_tool_parser_thread_safety_patch,
     apply_instance_method_rlock_patch,
 )
@@ -233,3 +235,69 @@ def test_instance_method_rlock_patch_serializes_fast_tokenizer_calls() -> None:
     assert tokenizers[1].set_truncation_and_padding_calls == 1
     assert tokenizers[1].decode_calls == 1
     assert tokenizers[1].batch_decode_calls == 1
+
+
+def test_extract_tagged_blocks_returns_complete_tool_call() -> None:
+    text = "reason\n<tool_call><function=run></function></tool_call>\nmore reason"
+
+    assert (
+        _extract_tagged_blocks(text, "<tool_call>", "</tool_call>")
+        == "<tool_call><function=run></function></tool_call>"
+    )
+
+
+def test_extract_tagged_blocks_returns_multiple_tool_calls() -> None:
+    text = (
+        "a<tool_call><function=one></function></tool_call>"
+        "b<tool_call><function=two></function></tool_call>c"
+    )
+
+    assert _extract_tagged_blocks(text, "<tool_call>", "</tool_call>") == (
+        "<tool_call><function=one></function></tool_call>\n"
+        "<tool_call><function=two></function></tool_call>"
+    )
+
+
+def test_extract_tagged_blocks_returns_trailing_incomplete_tool_call() -> None:
+    text = "reason\n<tool_call><function=run>"
+
+    assert (
+        _extract_tagged_blocks(text, "<tool_call>", "</tool_call>")
+        == "<tool_call><function=run>"
+    )
+
+
+def test_extract_tagged_blocks_returns_none_without_tool_call() -> None:
+    assert _extract_tagged_blocks("reason only", "<tool_call>", "</tool_call>") is None
+
+
+def test_extract_qwen_tool_content_returns_bare_function_call() -> None:
+    text = (
+        "reason\n"
+        "<function=bash>\n"
+        "<parameter=command>\n"
+        "ls -la /app/amuse/\n"
+        "</parameter>\n"
+        "</function>\n"
+        "more reason"
+    )
+
+    assert _extract_qwen_tool_content(text) == (
+        "<function=bash>\n"
+        "<parameter=command>\n"
+        "ls -la /app/amuse/\n"
+        "</parameter>\n"
+        "</function>"
+    )
+
+
+def test_extract_qwen_tool_content_prefers_tool_call_envelope() -> None:
+    text = (
+        "<tool_call><function=run></function></tool_call>"
+        "<function=bash><parameter=command>pwd</parameter></function>"
+    )
+
+    assert (
+        _extract_qwen_tool_content(text)
+        == "<tool_call><function=run></function></tool_call>"
+    )

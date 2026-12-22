@@ -9,7 +9,7 @@ LAIFS_APPL_DIR=/appl/local/laifs
 source "$SCRIPT_DIR/laif_runtime.sh"
 
 : "${SIF:=$(dfm_lumi_default_sif)}"
-: "${OVERLAY_DIR:=$(dfm_lumi_default_overlay_dir)}"
+: "${OVERLAY_DIR:=$(dfm_lumi_legacy_overlay_dir)}"
 : "${SINGULARITY_GPU_MODE:=$(dfm_lumi_default_gpu_mode "$SIF")}"
 
 EXTRAS=""

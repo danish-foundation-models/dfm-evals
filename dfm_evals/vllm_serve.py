@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
 import sys
 
 from dfm_evals.vllm_qwen35_text_only import apply_qwen35_text_only_patch
@@ -26,7 +29,28 @@ def apply_ministral3_config_patch() -> list[str]:
     return ["ministral3_config"]
 
 
+def validate_prefix_sink_runtime() -> None:
+    expected = os.environ.get("DFM_EVALS_PREFIX_SINK_TOKENS")
+    if expected is None:
+        return
+    import vllm
+    from vllm.v1.kv_cache_interface import SlidingWindowSpec
+
+    source = Path(os.environ["DFM_EVALS_VLLM_SOURCE"]).resolve()
+    if not Path(vllm.__file__).resolve().is_relative_to(source):
+        raise RuntimeError("Sink evaluation did not load the requested vLLM source")
+    if "prefix_sink_tokens" not in SlidingWindowSpec.__dataclass_fields__:
+        raise RuntimeError("Sink evaluation requires the prefix-KV cache patch")
+    config = json.loads((Path(os.environ["MODEL_TAG"]) / "config.json").read_text())
+    if config.get("prefix_sink_tokens") != int(expected):
+        raise RuntimeError("Exported checkpoint does not preserve the requested prefix sinks")
+
+
 def main() -> None:
+    if os.environ.get("DFM_EVALS_SERVER_PROFILE") == "nemotron-super-optimized-v1":
+        from dfm_evals.vllm_nemotron_super import configure_server
+        configure_server()
+    validate_prefix_sink_runtime()
     applied = apply_runtime_thread_safety_patches()
     applied.extend(apply_qwen35_text_only_patch())
     applied.extend(apply_ministral3_config_patch())

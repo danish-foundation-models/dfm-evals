@@ -13,7 +13,7 @@ export POST_ARTIFACT_ROOT
 BASE_DIR=/pfs/lustref1/appl/local/laifs
 LAIFS_APPL_DIR=/appl/local/laifs
 SIF=${SIF:-$(dfm_lumi_default_sif)}
-OVERLAY_DIR=${OVERLAY_DIR:-$(dfm_lumi_default_overlay_dir)}
+OVERLAY_DIR=${OVERLAY_DIR:-$(dfm_lumi_legacy_overlay_dir)}
 SINGULARITY_GPU_MODE=${SINGULARITY_GPU_MODE:-$(dfm_lumi_default_gpu_mode "$SIF")}
 
 EVAL_LOG_ROOT_HOST=${EVAL_LOG_ROOT_HOST:-${OVERLAY_LOG_ROOT_HOST:-$POST_ARTIFACT_ROOT/evals/logs}}

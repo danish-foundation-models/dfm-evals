@@ -1,4 +1,224 @@
 sets:
+  apertus_sft_expanded:
+    description: 256-example short tasks and 32-example RULER probes; fixed development comparison
+    tasks:
+      - ifeval-da
+      - inspect_evals/ifeval
+      - inspect_evals/gsm8k
+      - name: inspect_evals/bfcl
+        args: [--message-limit, "24"]
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=32
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=8192
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=32
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=8192
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=32
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=32768
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=32
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=32768
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=32
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=65536
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=32
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=65536
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=32
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=98304
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=32
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=98304
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=32
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=131072
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=32
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=131072
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+    args:
+      - --model
+      - "{{target_model}}"
+      - --limit
+      - "256"
+      - --sample-shuffle
+      - "4242"
+      - --temperature
+      - "0"
+      - --max-tokens
+      - "2048"
+
   agentic:
     description: Agentic suite
     tasks:
@@ -389,3 +609,363 @@ sets:
       - "4242"
       - --temperature
       - "0"
+
+  apertus_sft_quick:
+    description: Fixed development regression suite; agentic milestones and official comparisons are separate
+    tasks:
+      - ifeval-da
+      - inspect_evals/ifeval
+      - inspect_evals/gsm8k
+      - name: inspect_evals/bfcl
+        args: [--message-limit, "24"]
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=8192
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=8192
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=32768
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=32768
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=65536
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=65536
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=98304
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=98304
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=131072
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=131072
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+    args:
+      - --model
+      - "{{target_model}}"
+      - --limit
+      - "32"
+      - --sample-shuffle
+      - "4242"
+      - --temperature
+      - "0"
+      - --max-tokens
+      - "2048"
+
+  apertus_instruct_reference_quick:
+    description: Official Apertus Instruct native-template reference, supported contexts through 64K
+    tasks:
+      - ifeval-da
+      - inspect_evals/ifeval
+      - inspect_evals/gsm8k
+      - name: inspect_evals/bfcl
+        args: [--message-limit, "24"]
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=8192
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=8192
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=32768
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=32768
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_single_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=65536
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+      - name: ruler
+        args:
+          - -T
+          - variant=niah_multikey_1
+          - -T
+          - num_samples=8
+          - -T
+          - seed=4242
+          - -T
+          - max_seq_length=65536
+          - -T
+          - tokenizer_backend=hf
+          - -T
+          - tokenizer_model={{target_model}}
+          - -T
+          - completion_tokens=512
+          - -T
+          - max_gen_toks=512
+          - -T
+          - context_buffer_tokens=512
+    args:
+      - --model
+      - "{{target_model}}"
+      - --limit
+      - "32"
+      - --sample-shuffle
+      - "4242"
+      - --temperature
+      - "0"
+      - --max-tokens
+      - "2048"

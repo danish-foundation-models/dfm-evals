@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import importlib
+import inspect
 import json
 import os
 import re
@@ -172,14 +173,26 @@ def _patch_openai_compatible_client_defaults() -> None:
     api_cls = compat_module.OpenAICompatibleAPI
     original_api_init = api_cls.__init__
     if not getattr(original_api_init, "__dfm_evals_patched__", False):
+        try:
+            supports_client_timeout = "client_timeout" in inspect.signature(
+                original_api_init
+            ).parameters
+        except (TypeError, ValueError):
+            supports_client_timeout = False
 
         def patched_api_init(self: object, *args: object, **kwargs: object) -> None:
             client_timeout = _read_positive_int_env(OPENAI_CLIENT_TIMEOUT_ENV)
             client_max_retries = _read_nonnegative_int_env(OPENAI_CLIENT_MAX_RETRIES_ENV)
             if client_timeout is not None:
-                timeout_value = _openai_httpx_timeout(client_timeout)
-                kwargs.setdefault("timeout", timeout_value)
-                kwargs.setdefault("http_client", openai_module.OpenAIAsyncHttpxClient(timeout=timeout_value))
+                if supports_client_timeout:
+                    kwargs.setdefault("client_timeout", float(client_timeout))
+                else:
+                    timeout_value = _openai_httpx_timeout(client_timeout)
+                    kwargs.setdefault("timeout", timeout_value)
+                    kwargs.setdefault(
+                        "http_client",
+                        openai_module.OpenAIAsyncHttpxClient(timeout=timeout_value),
+                    )
             if client_max_retries is not None:
                 kwargs.setdefault("max_retries", client_max_retries)
             original_api_init(self, *args, **kwargs)
@@ -585,8 +598,19 @@ def _run_suite_grouped(
         grouped_tasks.setdefault(key, []).append(task.name)
 
     for task_args, task_names in grouped_tasks.items():
+        # Opt-in from the Super short-eval profile. Apply after launcher args
+        # so its default max-connections=8 does not override the task policy.
+        short_tasks = {"piqa", "daisy", "multi_wiki_qa", "wmt24pp-en-da", "dala", "angry-tweets"}
+        connections = os.environ.get("DFM_EVALS_SHORT_TASK_CONNECTIONS", "8")
+        if connections not in {"8", "32"}:
+            raise ValueError("DFM_EVALS_SHORT_TASK_CONNECTIONS must be 8 or 32")
+        concurrency_args = (
+            ["--max-connections", connections]
+            if connections == "32" and all(name.rsplit("/", 1)[-1] in short_tasks for name in task_names)
+            else []
+        )
         exit_code = _forward_to_inspect(
-            [eval_command, *task_names, *suite_args, *task_args, *extra_args],
+            [eval_command, *task_names, *suite_args, *task_args, *extra_args, *concurrency_args],
             prog_name=prog_name,
         )
         if exit_code != 0:

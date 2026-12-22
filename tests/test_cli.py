@@ -202,8 +202,14 @@ def test_patch_openai_compatible_client_defaults_injects_client_settings(
             self.kwargs = kwargs
 
     class FakeOpenAICompatibleAPI:
-        def __init__(self, *args: object, **kwargs: object) -> None:
+        def __init__(
+            self,
+            *args: object,
+            client_timeout: float | None = None,
+            **kwargs: object,
+        ) -> None:
             self.args = args
+            self.client_timeout = client_timeout
             self.kwargs = kwargs
 
     fake_openai_module = SimpleNamespace(OpenAIAsyncHttpxClient=FakeHttpxClient)
@@ -228,9 +234,10 @@ def test_patch_openai_compatible_client_defaults_injects_client_settings(
 
     assert http_client.kwargs["timeout"].read == 7200.0
     assert http_client.kwargs["timeout"].connect == 60.0
-    assert api.kwargs["timeout"].read == 7200.0
+    assert api.client_timeout == 7200.0
     assert api.kwargs["max_retries"] == 0
-    assert api.kwargs["http_client"].kwargs["timeout"].read == 7200.0
+    assert "timeout" not in api.kwargs
+    assert "http_client" not in api.kwargs
 
 
 def test_patch_inspect_sandboxes_modal_context_dir_uses_build_context(

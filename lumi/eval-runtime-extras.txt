@@ -1,0 +1,8 @@
+# Optional task integrations. These are direct, immutable build inputs; resolve
+# their transitive dependencies while constraining the base GPU stack.
+inspect-harbor==0.4.8
+# inspect-harbor 0.4.8 imports harbor.dataset, which was removed in later
+# Harbor releases. Match the repository lockfile instead of accepting >=0.1.44.
+harbor==0.1.45
+inspect-sandboxes==0.1.0
+instruction-following-eval @ git+https://github.com/josejg/instruction_following_eval.git@0c495b2f95155e8b10acb919ae283bfb4d5be6e2

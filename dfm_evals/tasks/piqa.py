@@ -54,7 +54,11 @@ def piqa(
     shuffle: bool = False,
     seed: int | None = None,
     limit: int | None = None,
+    max_gen_toks: int | None = None,
+    require_unambiguous_choice: bool = False,
 ) -> Task:
+    if max_gen_toks is not None and max_gen_toks < 1:
+        raise ValueError("`max_gen_toks` must be >= 1.")
     path = Path(dataset_path)
     records = _load_records(path)
     samples = [_record_to_sample(record) for record in records]
@@ -70,8 +74,8 @@ def piqa(
             name="PIQA-da",
             location=str(path),
         ),
-        solver=[generate()],
-        scorer=piqa_scorer(),
+        solver=[generate(**({"max_tokens": max_gen_toks} if max_gen_toks is not None else {}))],
+        scorer=piqa_scorer(require_unambiguous_choice=require_unambiguous_choice),
     )
 
 
@@ -163,7 +167,7 @@ def _normalize_text(value: Any, *, field: str) -> str:
 
 
 @scorer(metrics=[accuracy()])
-def piqa_scorer() -> Scorer:
+def piqa_scorer(require_unambiguous_choice: bool = False) -> Scorer:
     async def score(state: TaskState, target: Target) -> Score:
         solution0 = state.metadata["solution0"]
         solution1 = state.metadata["solution1"]
@@ -173,6 +177,7 @@ def piqa_scorer() -> Scorer:
             text=state.output.completion,
             solution0=solution0,
             solution1=solution1,
+            require_unambiguous_choice=require_unambiguous_choice,
         )
         expected = target.text.strip().upper()
         is_correct = predicted == expected
@@ -186,8 +191,10 @@ def piqa_scorer() -> Scorer:
     return score
 
 
-def _extract_choice(text: str, solution0: str, solution1: str) -> str | None:
-    choice = _extract_letter_choice(text)
+def _extract_choice(
+    text: str, solution0: str, solution1: str, *, require_unambiguous_choice: bool = False
+) -> str | None:
+    choice = _extract_letter_choice(text, require_unambiguous_choice=require_unambiguous_choice)
     if choice is not None:
         return choice
 
@@ -205,9 +212,14 @@ def _extract_choice(text: str, solution0: str, solution1: str) -> str | None:
     return None
 
 
-def _extract_letter_choice(text: str) -> str | None:
+def _extract_letter_choice(text: str, *, require_unambiguous_choice: bool = False) -> str | None:
     if not text:
         return None
+
+    if require_unambiguous_choice:
+        # Mimir reference rejects letter responses containing both choices.
+        choices = [match.group(1).upper() for match in _RE_ANY_CHOICE.finditer(text)]
+        return choices[0] if len(set(choices)) == 1 else None
 
     for pattern in (_RE_FIRST_CHOICE, _RE_ANY_CHOICE):
         match = pattern.search(text)

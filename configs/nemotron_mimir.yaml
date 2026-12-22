@@ -1,0 +1,17 @@
+sets:
+  nemotron_mimir_comparison:
+    description: Full Danish PIQA, Daisy, MultiWikiQA, WMT, DaLA and Angry Tweets comparison; zero-shot, thinking off, Explicit output budgets; DaLA capped at 8 and Angry Tweets at 32 tokens. Benchmark-adjacent data, not a clean held-out claim.
+    tasks:
+    - name: piqa
+      args: [-T, max_gen_toks=8, -T, require_unambiguous_choice=true]
+    - name: daisy
+      args: [-T, max_gen_toks=100, -T, preferred_metric=exact_match]
+    - name: multi_wiki_qa
+      args: [-T, max_gen_toks=32, -T, language=da, -T, split=test, -T, mini_split_seed=4242]
+    - name: wmt24pp-en-da
+      args: [-T, max_gen_toks=512]
+    - name: dala
+      args: [-T, split=test, -T, max_gen_toks=8, -T, preferred_metric=macro_f1, -T, revision=0cc96091dc265d14fb5d507114690fd85857b6da]
+    - name: angry-tweets
+      args: [-T, split=test, -T, max_gen_toks=32, -T, revision=20b0e6081892e78179356fada741b7afa381443d]
+    args: [--model, '{{target_model}}', --sample-shuffle, '4242', --temperature, '0', --max-tokens, '512']

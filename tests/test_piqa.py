@@ -71,3 +71,12 @@ def test_load_records_reports_multiple_malformed_rows(tmp_path) -> None:
 
     with pytest.raises(ValueError, match="Malformed PIQA rows"):
         _load_records(dataset_path)
+
+
+@pytest.mark.parametrize("text,expected", [("A", "A"), ("B B", "B"), ("A or B", None), ("0", None)])
+def test_mimir_unambiguous_choice_policy(text, expected):
+    assert _extract_choice(text, "zero solution", "one solution", require_unambiguous_choice=True) == expected
+
+
+def test_existing_first_choice_policy_is_preserved():
+    assert _extract_choice("A or B", "zero solution", "one solution") == "A"

@@ -42,6 +42,7 @@ _LABEL_ALIASES = {
 def dala(
     hugging_face_id: str = DEFAULT_HUGGING_FACE_ID,
     split: str = DEFAULT_SPLIT,
+    revision: str | None = None,
     prompt_template: str = DEFAULT_PROMPT_TEMPLATE,
     text_field: str = DEFAULT_TEXT_FIELD,
     label_field: str = DEFAULT_LABEL_FIELD,
@@ -68,6 +69,7 @@ def dala(
         dataset=hf_dataset(
             path=hugging_face_id,
             split=normalized_split,
+            revision=revision,
             sample_fields=lambda record: record_to_sample(
                 record=record,
                 prompt_template=prompt_template,
@@ -181,7 +183,8 @@ def dala_scorer() -> Scorer:
         predicted = _extract_label(state.output.completion)
 
         return Score(
-            value=predicted or "",
+            # Score correctness separately from the grammaticality class label.
+            value=int(predicted == expected),
             answer=predicted or "",
             explanation=f"predicted={predicted!r}, expected={expected!r}",
             metadata={

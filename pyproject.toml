@@ -11,8 +11,10 @@ requires-python = ">=3.10"
 authors = [{ name = "Company" }]
 dependencies = [
   "datasets>=2.0",
-  "inspect_ai",
-  "inspect-evals",
+  # inspect-ai >= 0.3.259 imports openai 3.x types, but harbor's litellm caps
+  # openai < 3 in the shared LUMI image. 0.3.258 is the newest compatible pair.
+  "inspect_ai<0.3.259",
+  "inspect-evals<0.20",
   "prime>=0.5.42",
   "prime-sandboxes>=0.2.16",
   "pydantic>=2.0",

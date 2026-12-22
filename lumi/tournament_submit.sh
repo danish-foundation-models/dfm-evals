@@ -21,7 +21,7 @@ fi
 
 SUBMIT_SCRIPT=${SUBMIT_SCRIPT:-$DEFAULT_SUBMIT_SCRIPT}
 BASE_DIR=/pfs/lustref1/appl/local/laifs
-OVERLAY_DIR=${OVERLAY_DIR:-$(dfm_lumi_default_overlay_dir)}
+OVERLAY_DIR=${OVERLAY_DIR:-$(dfm_lumi_legacy_overlay_dir)}
 
 DFM_EVALS_RUN_ROOT=${DFM_EVALS_RUN_ROOT:-$POST_ARTIFACT_ROOT/evals/runs}
 SLURM_LOG_DIR=${SLURM_LOG_DIR:-$POST_ARTIFACT_ROOT/evals/slurm}

@@ -1,0 +1,17 @@
+sets:
+  apertus_swe_dev100:
+    description: Pinned SWE Verified 1.0, fixed 100-task development subset; exposure audit partial
+    tasks:
+      - name: apertus_harbor
+        args:
+          - -T
+          - path=/scratch/project_465002751/rasmus/artifacts/evaluations/apertus-comparison-20260907/swe-verified-dev100
+    args: [--model, "{{target_model}}", --sample-shuffle, "4242", --temperature, "0", --max-tokens, "4096", --message-limit, "100"]
+  apertus_tblite:
+    description: Full pinned TBLite 2.0, 100 tasks; training exposure audit remains partial
+    tasks:
+      - name: apertus_harbor
+        args:
+          - -T
+          - path=/scratch/project_465002751/rasmus/artifacts/evaluations/apertus-comparison-20260907/tblite-v2
+    args: [--model, "{{target_model}}", --sample-shuffle, "4242", --temperature, "0", --max-tokens, "4096", --message-limit, "100"]

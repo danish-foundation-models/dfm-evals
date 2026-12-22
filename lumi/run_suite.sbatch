@@ -3,7 +3,7 @@
 # This avoids Inspect self-spawn and gives full control over server topology.
 
 #SBATCH --job-name=dfm-evals-vllm-suite
-#SBATCH --account=project_465002183
+#SBATCH --account=project_465002751
 #SBATCH --partition=standard-g
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
@@ -31,11 +31,16 @@ if [[ -f "$REPO_ROOT/.env" ]]; then
   set +a
 fi
 
-BASE_DIR=/pfs/lustref1/appl/local/laifs
-LAIFS_APPL_DIR=/appl/local/laifs
+# Gated Hugging Face models and datasets need the bench token, kept in prime-rl/.env.
+if [[ -z "${HF_TOKEN:-}" && -f "$REPO_ROOT/../prime-rl/.env" ]]; then
+  HF_TOKEN=$(bash -c 'set -a; source "$1" >/dev/null 2>&1; printf "%s" "${HF_TOKEN:-}"' _ "$REPO_ROOT/../prime-rl/.env")
+  if [[ -n "$HF_TOKEN" ]]; then export HF_TOKEN; else unset HF_TOKEN; fi
+fi
+
 SIF=${SIF:-$(dfm_lumi_default_sif)}
-OVERLAY_DIR=${OVERLAY_DIR:-$(dfm_lumi_default_overlay_dir)}
 SINGULARITY_GPU_MODE=${SINGULARITY_GPU_MODE:-$(dfm_lumi_default_gpu_mode "$SIF")}
+COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+DFM_EVALS_METADATA_DIR=${DFM_EVALS_METADATA_DIR:-$REPO_ROOT/../.runtime/dfm-evals-metadata/$COMMIT}
 
 MODEL=${MODEL:-google/gemma-3-4b-it}
 DFM_EVALS_MODEL=${DFM_EVALS_MODEL:-vllm/$MODEL}
@@ -68,10 +73,20 @@ DFM_EVALS_SALVAGE_PARTIAL_RESULTS=${DFM_EVALS_SALVAGE_PARTIAL_RESULTS:-1}
 DFM_EVALS_TEMPERATURE=${DFM_EVALS_TEMPERATURE:-0}
 DFM_EVALS_EXTRA_ARGS=${DFM_EVALS_EXTRA_ARGS:-}
 DFM_EVALS_EXPORT_EEE=${DFM_EVALS_EXPORT_EEE:-1}
-DFM_EVALS_EEE_OUTPUT_DIR=${DFM_EVALS_EEE_OUTPUT_DIR:-$POST_ARTIFACT_ROOT/evals/eee/data}
+DFM_EVALS_EEE_OUTPUT_DIR=${DFM_EVALS_EEE_OUTPUT_DIR:-$POST_ARTIFACT_ROOT/evaluations/eee/data}
 DFM_EVALS_EEE_SOURCE_ORGANIZATION_NAME=${DFM_EVALS_EEE_SOURCE_ORGANIZATION_NAME:-dfm-evals}
 DFM_EVALS_EEE_EVALUATOR_RELATIONSHIP=${DFM_EVALS_EEE_EVALUATOR_RELATIONSHIP:-third_party}
 DFM_EVALS_EEE_MODEL_ID=${DFM_EVALS_EEE_MODEL_ID:-}
+DFM_EVALS_UCLOUD_PREWARM=${DFM_EVALS_UCLOUD_PREWARM:-0}
+DFM_EVALS_UCLOUD_PREWARM_COUNT=${DFM_EVALS_UCLOUD_PREWARM_COUNT:-}
+DFM_EVALS_UCLOUD_PREWARM_BUILDERS=${DFM_EVALS_UCLOUD_PREWARM_BUILDERS:-0}
+DFM_EVALS_UCLOUD_PREWARM_TTL_SECONDS=${DFM_EVALS_UCLOUD_PREWARM_TTL_SECONDS:-1800}
+DFM_EVALS_UCLOUD_PREWARM_IMAGES=${DFM_EVALS_UCLOUD_PREWARM_IMAGES:-}
+DFM_EVALS_UCLOUD_PREWARM_IMAGE_FILTER=${DFM_EVALS_UCLOUD_PREWARM_IMAGE_FILTER:-}
+DFM_EVALS_UCLOUD_PREWARM_MAX_FILTERED_IMAGES=${DFM_EVALS_UCLOUD_PREWARM_MAX_FILTERED_IMAGES:-0}
+DFM_EVALS_UCLOUD_PREWARM_IMAGE_COUNT=${DFM_EVALS_UCLOUD_PREWARM_IMAGE_COUNT:-1}
+DFM_EVALS_UCLOUD_PREWARM_PULL_IMAGES=${DFM_EVALS_UCLOUD_PREWARM_PULL_IMAGES:-1}
+DFM_EVALS_UCLOUD_PREWARM_PREPARE_IMAGES=${DFM_EVALS_UCLOUD_PREWARM_PREPARE_IMAGES:-0}
 
 TP=${TP:-8}
 PP=${PP:-1}
@@ -128,14 +143,14 @@ SERVER_START_STEP=${SERVER_START_STEP:-5}
 
 LORA_MAX_RANK_OVERRIDE=${LORA_MAX_RANK_OVERRIDE:-}
 
-HF_HOME_HOST=${HF_HOME:-/scratch/project_465002183/.cache/huggingface}
+HF_HOME_HOST=${HF_HOME:-/scratch/project_465002751/.cache/huggingface}
 HF_HOME_HOST=${HF_HOME_HOST%/}
 HF_HOME_CONTAINER=/hf-home
 mkdir -p "$HF_HOME_HOST"
 HF_HOME_HOST="$(readlink -f "$HF_HOME_HOST" 2>/dev/null || printf '%s' "$HF_HOME_HOST")"
 SLURM_JOB_ID_SAFE=${SLURM_JOB_ID:-manual}
-DFM_EVALS_RUN_ROOT=${DFM_EVALS_RUN_ROOT:-$POST_ARTIFACT_ROOT/evals/runs}
-DFM_EVALS_LOG_ROOT=${DFM_EVALS_LOG_ROOT:-$POST_ARTIFACT_ROOT/evals/logs}
+DFM_EVALS_RUN_ROOT=${DFM_EVALS_RUN_ROOT:-$POST_ARTIFACT_ROOT/evaluations/runs}
+DFM_EVALS_LOG_ROOT=${DFM_EVALS_LOG_ROOT:-$POST_ARTIFACT_ROOT/evaluations/logs}
 
 TARGET_VLLM_URL=""
 TARGET_SERVER_PID=""
@@ -146,6 +161,7 @@ JUDGE_SERVER_LOG=""
 EVAL_RUN_PID=""
 EVAL_RUN_EXIT_CODE=0
 EVAL_RUN_STALLED=0
+UCLOUD_PREWARM_PID=""
 
 ORIG_DFM_EVALS_MODEL="$DFM_EVALS_MODEL"
 ORIG_DFM_EVALS_TARGET_MODEL="$DFM_EVALS_TARGET_MODEL"
@@ -482,20 +498,32 @@ else
   _raw_dfm_label="${DFM_EVALS_SUITE}__${default_model_label}__job-${SLURM_JOB_ID_SAFE}"
 fi
 DFM_EVALS_RUN_LABEL=${_raw_dfm_label//[^[:alnum:]._-]/_}
-DFM_EVALS_CACHE_DIR=${DFM_EVALS_CACHE_DIR:-/overlay/cache/dfm-evals-${DFM_EVALS_RUN_LABEL}}
+DFM_EVALS_SCRATCH_CMD=(env "UV_CACHE_DIR=$REPO_ROOT/../.cache/uv" "$REPO_ROOT/../bin/uv" run --offline --no-project --python /usr/bin/python3.11 python "$REPO_ROOT/../post/scripts/job_scratch.py")
+DFM_EVALS_OWN_CACHE=0
+DFM_EVALS_OWN_CACHE_PATH=
+if [[ -z "${DFM_EVALS_CACHE_DIR:-}" ]]; then
+  DFM_EVALS_CACHE_IDENTITY=$("${DFM_EVALS_SCRATCH_CMD[@]}" create eval "$SLURM_JOB_ID_SAFE")
+  read -r DFM_EVALS_OWN_CACHE_PATH DFM_EVALS_CACHE_TOKEN DFM_EVALS_CACHE_DEV DFM_EVALS_CACHE_INO <<< "$DFM_EVALS_CACHE_IDENTITY"
+  DFM_EVALS_CACHE_DIR=$DFM_EVALS_OWN_CACHE_PATH
+  DFM_EVALS_OWN_CACHE=1
+fi
+readonly DFM_EVALS_OWN_CACHE_PATH DFM_EVALS_CACHE_TOKEN DFM_EVALS_CACHE_DEV DFM_EVALS_CACHE_INO
+runtime_cache_key=$(stat -Lc '%n:%s:%Y' "$SIF" | sha256sum | cut -c1-16)
+DFM_EVALS_SHARED_CACHE_DIR="$REPO_ROOT/../.cache/dfm-evals-shared/$runtime_cache_key"
+mkdir -p "$DFM_EVALS_SHARED_CACHE_DIR"
 DFM_EVALS_RUN_DIR=${DFM_EVALS_RUN_DIR:-${DFM_EVALS_RUN_ROOT}/${DFM_EVALS_RUN_LABEL}}
 DFM_EVALS_LOG_DIR=${DFM_EVALS_LOG_DIR:-${DFM_EVALS_LOG_ROOT}/${DFM_EVALS_RUN_LABEL}}
 DFM_EVALS_SERVER_LOG_DIR=${DFM_EVALS_SERVER_LOG_DIR:-${DFM_EVALS_LOG_DIR}/_vllm_server}
 DFM_EVALS_XDG_CACHE_HOME=${DFM_EVALS_XDG_CACHE_HOME:-${DFM_EVALS_CACHE_DIR}/xdg-cache}
 DFM_EVALS_XDG_DATA_HOME=${DFM_EVALS_XDG_DATA_HOME:-${DFM_EVALS_CACHE_DIR}/xdg-data}
-DFM_EVALS_TRITON_CACHE_DIR=${DFM_EVALS_TRITON_CACHE_DIR:-${DFM_EVALS_CACHE_DIR}/triton}
+DFM_EVALS_TRITON_CACHE_DIR=${DFM_EVALS_TRITON_CACHE_DIR:-${DFM_EVALS_SHARED_CACHE_DIR}/triton}
 DFM_EVALS_TORCHINDUCTOR_CACHE_DIR=${DFM_EVALS_TORCHINDUCTOR_CACHE_DIR:-${DFM_EVALS_CACHE_DIR}/torchinductor}
-DFM_EVALS_RULER_QA_CACHE=${DFM_EVALS_RULER_QA_CACHE:-${POST_ARTIFACT_ROOT}/evals/ruler_qa_cache}
+DFM_EVALS_RULER_QA_CACHE=${DFM_EVALS_RULER_QA_CACHE:-${POST_ARTIFACT_ROOT}/evaluations/ruler_qa_cache}
 DFM_EVALS_RULER_QA_OFFLINE=${DFM_EVALS_RULER_QA_OFFLINE:-1}
 TARGET_SERVER_CACHE_ROOT=${TARGET_SERVER_CACHE_ROOT:-${DFM_EVALS_CACHE_DIR}/target-server}
 JUDGE_SERVER_CACHE_ROOT=${JUDGE_SERVER_CACHE_ROOT:-${DFM_EVALS_CACHE_DIR}/judge-server}
 if [[ -z "$DFM_EVALS_EEE_OUTPUT_DIR" ]]; then
-  DFM_EVALS_EEE_OUTPUT_DIR="${POST_ARTIFACT_ROOT}/evals/eee/data"
+  DFM_EVALS_EEE_OUTPUT_DIR="${POST_ARTIFACT_ROOT}/evaluations/eee/data"
 fi
 
 case "${DFM_EVALS_RULER_QA_OFFLINE,,}" in
@@ -611,6 +639,12 @@ build_evals_cli() {
   local -n out_cmd_ref=$1
   local -a evals_args
 
+  if [[ -n "${DFM_EVALS_CLIENT_SCRIPT:-}" ]]; then
+    [[ -f "$DFM_EVALS_CLIENT_SCRIPT" ]] || die "client script missing: $DFM_EVALS_CLIENT_SCRIPT"
+    printf -v out_cmd_ref 'python %q' "$DFM_EVALS_CLIENT_SCRIPT"
+    return
+  fi
+
   evals_args=(
     suite
     "$DFM_EVALS_SUITE"
@@ -648,24 +682,11 @@ build_evals_cli() {
 container_env_prefix() {
   cat <<'EOC'
 set -euo pipefail
-source /overlay/venv/vllm-min/bin/activate
 DFM_EVALS_REPO_ROOT="__DFM_EVALS_REPO_ROOT__"
 export DFM_EVALS_REPO_ROOT
-if [[ -f /overlay/overlay-runtime.env ]]; then
-  # shellcheck disable=SC1091
-  source /overlay/overlay-runtime.env
-  if [[ -n "${PYTHONPATH:-}" ]]; then
-    export PYTHONPATH="${DFM_EVALS_REPO_ROOT}:${PYTHONPATH}"
-  else
-    export PYTHONPATH="${DFM_EVALS_REPO_ROOT}"
-  fi
-else
-  BASE_SITE=/opt/venv/lib/python3.12/site-packages
-  OVERLAY_SITE=/overlay/venv/vllm-min/lib/python3.12/site-packages
-  # Keep overlay packages ahead of the base container, but still surface shared
-  # dependencies that live only in /opt/venv (for example PyYAML).
-  export PYTHONPATH=${DFM_EVALS_REPO_ROOT}:/overlay/src/transformers/src:/overlay/src/vllm:${OVERLAY_SITE}:${BASE_SITE}${PYTHONPATH:+:$PYTHONPATH}
-fi
+DFM_EVALS_METADATA_DIR="__DFM_EVALS_METADATA_DIR__"
+export DFM_EVALS_METADATA_DIR
+export PYTHONPATH="${DFM_EVALS_VLLM_SOURCE:+${DFM_EVALS_VLLM_SOURCE}:}${DFM_EVALS_REPO_ROOT}:${DFM_EVALS_METADATA_DIR}"
 unset SSL_CERT_FILE REQUESTS_CA_BUNDLE CURL_CA_BUNDLE
 if [[ -n "${ROCR_VISIBLE_DEVICES:-}" && -z "${HIP_VISIBLE_DEVICES:-}" ]]; then
   export HIP_VISIBLE_DEVICES="${ROCR_VISIBLE_DEVICES}"
@@ -678,7 +699,8 @@ EOC
 render_env() {
   container_env_prefix \
     | sed "s|__HF_HOME_CONTAINER__|$HF_HOME_CONTAINER|g" \
-    | sed "s|__DFM_EVALS_REPO_ROOT__|$REPO_ROOT|g"
+    | sed "s|__DFM_EVALS_REPO_ROOT__|$REPO_ROOT|g" \
+    | sed "s|__DFM_EVALS_METADATA_DIR__|$DFM_EVALS_METADATA_DIR|g"
 }
 
 start_vllm_server() {
@@ -711,11 +733,13 @@ start_vllm_server() {
 
   local server_cmd
 server_cmd="$(render_env)
+export TMPDIR=/dfm-tmp
+export VLLM_RPC_BASE_PATH=/dfm-tmp
 export VLLM_ALLOW_LONG_MAX_MODEL_LEN=1
 export VLLM_PLUGINS=''
 export XDG_CACHE_HOME=\"\${CACHE_ROOT%/}/xdg-cache\"
 export XDG_DATA_HOME=\"\${CACHE_ROOT%/}/xdg-data\"
-export TRITON_CACHE_DIR=\"\${CACHE_ROOT%/}/triton\"
+export TRITON_CACHE_DIR=\"${DFM_EVALS_TRITON_CACHE_DIR}\"
 export TORCHINDUCTOR_CACHE_DIR=\"\${CACHE_ROOT%/}/torchinductor\"
 mkdir -p \"\${XDG_CACHE_HOME}\" \"\${XDG_DATA_HOME}\" \"\${TRITON_CACHE_DIR}\" \"\${TORCHINDUCTOR_CACHE_DIR}\"
 if [[ -n \"\${VISIBLE_DEVICES:-}\" ]]; then
@@ -751,11 +775,11 @@ fi
   if [[ -n \"\${CTX:-}\" ]]; then
     EXTRA_VLLM_FLAGS+=(--max-model-len \"\${CTX}\")
   fi
+if [[ -n \"\${LORA_CHAT_TEMPLATE_PATH:-}\" ]]; then
+  EXTRA_VLLM_FLAGS+=(--chat-template \"\${LORA_CHAT_TEMPLATE_PATH}\")
+fi
 if [[ \"\${USE_LORA_ADAPTER:-0}\" == \"1\" ]]; then
   EXTRA_VLLM_FLAGS+=(--enable-lora --lora-modules \"\${LORA_MODULE_SPEC}\" --max-lora-rank \"\${LORA_MAX_RANK}\")
-  if [[ -n \"\${LORA_CHAT_TEMPLATE_PATH:-}\" ]]; then
-    EXTRA_VLLM_FLAGS+=(--chat-template \"\${LORA_CHAT_TEMPLATE_PATH}\")
-  fi
   if [[ -n \"\${LORA_TOKENIZER_PATH:-}\" ]]; then
     EXTRA_VLLM_FLAGS+=(--tokenizer \"\${LORA_TOKENIZER_PATH}\")
   fi
@@ -804,6 +828,9 @@ python -m dfm_evals.vllm_serve serve \"\${MODEL_TAG}\" \\
       >"$log_file" 2>&1 &
 
   local server_pid=$!
+  if [[ "$name" == "target" ]]; then
+    start_ucloud_prewarm "target server startup"
+  fi
   local ready=0
   local -a readiness_curl_args
   readiness_curl_args=(curl -sf)
@@ -839,8 +866,53 @@ python -m dfm_evals.vllm_serve serve \"\${MODEL_TAG}\" \\
   echo "$name server ready at http://127.0.0.1:$port/v1"
 }
 
+start_ucloud_prewarm() {
+  local reason="$1"
+  if [[ "$DFM_EVALS_UCLOUD_PREWARM" != "1" ]]; then
+    return
+  fi
+  if [[ -n "$UCLOUD_PREWARM_PID" ]]; then
+    return
+  fi
+  if [[ -z "${UCLOUD_SANDBOX_URL:-${UCLOUD_SANDBOX_API_URL:-}}" ]]; then
+    echo "WARNING: UCloud prewarm requested but UCLOUD_SANDBOX_URL/UCLOUD_SANDBOX_API_URL is unset" >&2
+    return
+  fi
+
+  local prewarm_log="$DFM_EVALS_LOG_DIR/ucloud-prewarm-${SLURM_JOB_ID_SAFE}.log"
+  local prewarm_cmd
+  prewarm_cmd="$(render_env)
+export TMPDIR=/dfm-tmp
+export VLLM_RPC_BASE_PATH=/dfm-tmp
+cd \"$REPO_ROOT\"
+python \"$REPO_ROOT/lumi/ucloud_prewarm.py\""
+
+  echo "Starting UCloud prewarm ($reason; log: $prewarm_log)"
+  singularity exec "${SINGULARITY_GPU_ARGS[@]}" "${SING_BIND_ARGS[@]}" "$SIF" \
+    env \
+      MAX_CONNECTIONS="$MAX_CONNECTIONS" \
+      MAX_TASKS="$MAX_TASKS" \
+      DFM_EVALS_RUN_LABEL="${DFM_EVALS_RUN_LABEL:-}" \
+      DFM_EVALS_UCLOUD_PREWARM_COUNT="${DFM_EVALS_UCLOUD_PREWARM_COUNT:-$MAX_CONNECTIONS}" \
+      DFM_EVALS_UCLOUD_PREWARM_BUILDERS="$DFM_EVALS_UCLOUD_PREWARM_BUILDERS" \
+      DFM_EVALS_UCLOUD_PREWARM_TTL_SECONDS="$DFM_EVALS_UCLOUD_PREWARM_TTL_SECONDS" \
+      DFM_EVALS_UCLOUD_PREWARM_IMAGES="$DFM_EVALS_UCLOUD_PREWARM_IMAGES" \
+      DFM_EVALS_UCLOUD_PREWARM_IMAGE_FILTER="$DFM_EVALS_UCLOUD_PREWARM_IMAGE_FILTER" \
+      DFM_EVALS_UCLOUD_PREWARM_MAX_FILTERED_IMAGES="$DFM_EVALS_UCLOUD_PREWARM_MAX_FILTERED_IMAGES" \
+      DFM_EVALS_UCLOUD_PREWARM_IMAGE_COUNT="$DFM_EVALS_UCLOUD_PREWARM_IMAGE_COUNT" \
+      DFM_EVALS_UCLOUD_PREWARM_PULL_IMAGES="$DFM_EVALS_UCLOUD_PREWARM_PULL_IMAGES" \
+      DFM_EVALS_UCLOUD_PREWARM_PREPARE_IMAGES="$DFM_EVALS_UCLOUD_PREWARM_PREPARE_IMAGES" \
+      bash -lc "$prewarm_cmd" \
+      >"$prewarm_log" 2>&1 &
+  UCLOUD_PREWARM_PID=$!
+}
+
 cleanup() {
   set +e
+  if [[ -n "$UCLOUD_PREWARM_PID" ]] && kill -0 "$UCLOUD_PREWARM_PID" >/dev/null 2>&1; then
+    kill "$UCLOUD_PREWARM_PID" >/dev/null 2>&1 || true
+    wait "$UCLOUD_PREWARM_PID" >/dev/null 2>&1 || true
+  fi
   if [[ -n "$EVAL_RUN_PID" ]] && kill -0 "$EVAL_RUN_PID" >/dev/null 2>&1; then
     kill "$EVAL_RUN_PID" >/dev/null 2>&1 || true
     wait "$EVAL_RUN_PID" >/dev/null 2>&1 || true
@@ -852,6 +924,9 @@ cleanup() {
   if [[ -n "$TARGET_SERVER_PID" ]] && kill -0 "$TARGET_SERVER_PID" >/dev/null 2>&1; then
     kill "$TARGET_SERVER_PID" >/dev/null 2>&1 || true
     wait "$TARGET_SERVER_PID" >/dev/null 2>&1 || true
+  fi
+  if [[ "$DFM_EVALS_OWN_CACHE" == 1 ]]; then
+    "${DFM_EVALS_SCRATCH_CMD[@]}" cleanup eval "$SLURM_JOB_ID_SAFE" "$DFM_EVALS_OWN_CACHE_PATH" "$DFM_EVALS_CACHE_TOKEN" "$DFM_EVALS_CACHE_DEV" "$DFM_EVALS_CACHE_INO" || echo "Retaining unverified eval scratch" >&2
   fi
 }
 trap cleanup EXIT
@@ -937,8 +1012,9 @@ run_eval_with_watchdog() {
 }
 
 [[ -f "$SIF" ]] || die "SIF not found: $SIF"
-[[ -d "$OVERLAY_DIR/venv/vllm-min" ]] || die "overlay venv missing: $OVERLAY_DIR/venv/vllm-min"
+[[ -d "$DFM_EVALS_METADATA_DIR/dfm_evals-0.1.0.dist-info" ]] || die "source metadata missing: run lumi/prepare_source_metadata.sh"
 dfm_lumi_init_gpu_args
+mkdir -p "$DFM_EVALS_CACHE_DIR"
 if [[ -n "$DFM_EVALS_SUITES_FILE" ]]; then
   DFM_EVALS_SUITES_FILE="$(readlink -f "$DFM_EVALS_SUITES_FILE" 2>/dev/null || true)"
   [[ -n "$DFM_EVALS_SUITES_FILE" ]] || die "unable to resolve suites file path"
@@ -946,17 +1022,13 @@ if [[ -n "$DFM_EVALS_SUITES_FILE" ]]; then
 fi
 
 SING_BIND_ARGS=(
-  -B "$BASE_DIR:$LAIFS_APPL_DIR"
-  -B "$OVERLAY_DIR:/overlay"
   -B "$REPO_ROOT:$REPO_ROOT"
+  -B "$DFM_EVALS_METADATA_DIR:$DFM_EVALS_METADATA_DIR"
+  -B "$DFM_EVALS_CACHE_DIR:$DFM_EVALS_CACHE_DIR"
+  -B "$DFM_EVALS_CACHE_DIR:/dfm-tmp"
+  -B "$DFM_EVALS_SHARED_CACHE_DIR:$DFM_EVALS_SHARED_CACHE_DIR"
   -B "$HF_HOME_HOST:$HF_HOME_CONTAINER"
 )
-if [[ -f "$OVERLAY_DIR/overlay-runtime.binds" ]]; then
-  while IFS= read -r bind_spec; do
-    [[ -n "$bind_spec" ]] || continue
-    SING_BIND_ARGS+=(-B "$bind_spec")
-  done < "$OVERLAY_DIR/overlay-runtime.binds"
-fi
 if [[ -e "$POST_ARTIFACT_ROOT" ]]; then
   ARTIFACT_ROOT_TARGET="$(readlink -f "$POST_ARTIFACT_ROOT" || true)"
   if [[ -n "$ARTIFACT_ROOT_TARGET" && -d "$ARTIFACT_ROOT_TARGET" ]]; then
@@ -1013,7 +1085,7 @@ if [[ "$DFM_EVALS_MODEL" == vllm/* || "$DFM_EVALS_TARGET_MODEL" == vllm/* || "$D
     "$USE_LORA_ADAPTER" \
     "$LORA_MODULE_SPEC" \
     "$LORA_MAX_RANK" \
-    "$LORA_CHAT_TEMPLATE_PATH" \
+    "${TARGET_CHAT_TEMPLATE_PATH:-$LORA_CHAT_TEMPLATE_PATH}" \
     "$LORA_TOKENIZER_PATH" \
     "$TARGET_ENABLE_AUTO_TOOL_CHOICE" \
     "$TARGET_TOOL_CALL_PARSER" \
@@ -1106,6 +1178,8 @@ if [[ -n "$DFM_EVALS_MODEL_INFO_OVERRIDES" && "$DFM_EVALS_MODEL_INFO_OVERRIDES" 
 fi
 
 RUN_CMD="$(render_env)
+export TMPDIR=/dfm-tmp
+export VLLM_RPC_BASE_PATH=/dfm-tmp
 export XDG_CACHE_HOME=${DFM_EVALS_XDG_CACHE_HOME_Q}
 export XDG_DATA_HOME=${DFM_EVALS_XDG_DATA_HOME_Q}
 export TRITON_CACHE_DIR=${DFM_EVALS_TRITON_CACHE_DIR_Q}
@@ -1149,7 +1223,7 @@ PY
 ${EVALS_CMD}"
 
 echo "SIF: $SIF"
-echo "Overlay: $OVERLAY_DIR"
+echo "Source metadata: $DFM_EVALS_METADATA_DIR"
 echo "Singularity GPU mode: $SINGULARITY_GPU_MODE"
 echo "Model: $MODEL"
 echo "Eval model: $DFM_EVALS_MODEL"
@@ -1272,6 +1346,8 @@ if [[ "$DFM_EVALS_EXPORT_EEE" == "1" ]]; then
   fi
 
   EXPORT_EEE_CMD="$(render_env)
+export TMPDIR=/dfm-tmp
+export VLLM_RPC_BASE_PATH=/dfm-tmp
 export XDG_CACHE_HOME=${DFM_EVALS_XDG_CACHE_HOME_Q}
 export XDG_DATA_HOME=${DFM_EVALS_XDG_DATA_HOME_Q}
 export TRITON_CACHE_DIR=${DFM_EVALS_TRITON_CACHE_DIR_Q}

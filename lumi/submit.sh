@@ -20,10 +20,13 @@ if [[ -f "$ENV_FILE" ]]; then
 fi
 
 SUBMIT_SCRIPT=${SUBMIT_SCRIPT:-$DEFAULT_SUBMIT_SCRIPT}
-BASE_DIR=/pfs/lustref1/appl/local/laifs
-OVERLAY_DIR=${OVERLAY_DIR:-$(dfm_lumi_default_overlay_dir)}
-DFM_EVALS_RUN_ROOT=${DFM_EVALS_RUN_ROOT:-$POST_ARTIFACT_ROOT/evals/runs}
-DFM_EVALS_LOG_ROOT=${DFM_EVALS_LOG_ROOT:-$POST_ARTIFACT_ROOT/evals/logs}
+SIF=${SIF:-$(dfm_lumi_default_sif)}
+SINGULARITY_GPU_MODE=${SINGULARITY_GPU_MODE:-$(dfm_lumi_default_gpu_mode "$SIF")}
+HF_HOME=${HF_HOME:-/scratch/project_465002751/.cache/huggingface}
+COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+DFM_EVALS_METADATA_DIR=${DFM_EVALS_METADATA_DIR:-$REPO_ROOT/../.runtime/dfm-evals-metadata/$COMMIT}
+DFM_EVALS_RUN_ROOT=${DFM_EVALS_RUN_ROOT:-$POST_ARTIFACT_ROOT/evaluations/runs}
+DFM_EVALS_LOG_ROOT=${DFM_EVALS_LOG_ROOT:-$POST_ARTIFACT_ROOT/evaluations/logs}
 
 MODEL=${MODEL:-google/gemma-3-4b-it}
 EVAL_MODEL=${EVAL_MODEL:-}
@@ -79,9 +82,19 @@ DFM_EVALS_RUNNER_KILL_GRACE=${DFM_EVALS_RUNNER_KILL_GRACE:-30}
 DFM_EVALS_SALVAGE_PARTIAL_RESULTS=${DFM_EVALS_SALVAGE_PARTIAL_RESULTS:-1}
 RUN_LABEL=${RUN_LABEL:-}
 EXTRA_ARGS=${EXTRA_ARGS:-}
-DFM_EVALS_EEE_OUTPUT_DIR=${DFM_EVALS_EEE_OUTPUT_DIR:-$POST_ARTIFACT_ROOT/evals/eee/data}
-SLURM_LOG_DIR=${SLURM_LOG_DIR:-$POST_ARTIFACT_ROOT/evals/slurm}
+DFM_EVALS_EEE_OUTPUT_DIR=${DFM_EVALS_EEE_OUTPUT_DIR:-$POST_ARTIFACT_ROOT/evaluations/eee/data}
+SLURM_LOG_DIR=${SLURM_LOG_DIR:-$POST_ARTIFACT_ROOT/evaluations/slurm}
 SBATCH_TIME=${SBATCH_TIME:-}
+DFM_EVALS_UCLOUD_PREWARM=${DFM_EVALS_UCLOUD_PREWARM:-0}
+DFM_EVALS_UCLOUD_PREWARM_COUNT=${DFM_EVALS_UCLOUD_PREWARM_COUNT:-}
+DFM_EVALS_UCLOUD_PREWARM_BUILDERS=${DFM_EVALS_UCLOUD_PREWARM_BUILDERS:-0}
+DFM_EVALS_UCLOUD_PREWARM_TTL_SECONDS=${DFM_EVALS_UCLOUD_PREWARM_TTL_SECONDS:-1800}
+DFM_EVALS_UCLOUD_PREWARM_IMAGES=${DFM_EVALS_UCLOUD_PREWARM_IMAGES:-}
+DFM_EVALS_UCLOUD_PREWARM_IMAGE_FILTER=${DFM_EVALS_UCLOUD_PREWARM_IMAGE_FILTER:-}
+DFM_EVALS_UCLOUD_PREWARM_MAX_FILTERED_IMAGES=${DFM_EVALS_UCLOUD_PREWARM_MAX_FILTERED_IMAGES:-0}
+DFM_EVALS_UCLOUD_PREWARM_IMAGE_COUNT=${DFM_EVALS_UCLOUD_PREWARM_IMAGE_COUNT:-1}
+DFM_EVALS_UCLOUD_PREWARM_PULL_IMAGES=${DFM_EVALS_UCLOUD_PREWARM_PULL_IMAGES:-1}
+DFM_EVALS_UCLOUD_PREWARM_PREPARE_IMAGES=${DFM_EVALS_UCLOUD_PREWARM_PREPARE_IMAGES:-0}
 DRY_RUN=0
 
 usage() {
@@ -148,8 +161,19 @@ Options:
   --runner-disable-salvage                Disable partial-results sidecar salvage
   --run-label <label>        Optional DFM_EVALS_RUN_LABEL override (default: <suite>__<model-slug>__job-<jobid>)
   --extra-args <string>      Extra args appended to evals CLI
-  --eee-output-dir <path>    EEE root data dir override (default: $POST_ARTIFACT_ROOT/evals/eee/data)
-  --slurm-log-dir <path>     Slurm stdout/err directory (default: $POST_ARTIFACT_ROOT/evals/slurm)
+  --eee-output-dir <path>    EEE root data dir override (default: $POST_ARTIFACT_ROOT/evaluations/eee/data)
+  --ucloud-prewarm          Request UCloud sandbox capacity while target vLLM starts
+  --no-ucloud-prewarm       Disable UCloud prewarm (default)
+  --ucloud-prewarm-count <n>       Sandbox capacity count (default: --max-connections)
+  --ucloud-prewarm-builders <n>    Builder capacity count (default: 0)
+  --ucloud-prewarm-ttl <seconds>   Prepared capacity TTL (default: 1800)
+  --ucloud-prewarm-image <ref>     Registry image ref to pull/prewarm; repeatable or comma-separated
+  --ucloud-prewarm-image-filter <regex>  Pull cached gateway image refs whose tag/id matches
+  --ucloud-prewarm-max-filtered-images <n>  Cap filtered image refs; 0 means no cap
+  --ucloud-prewarm-image-count <n>  Node count per image pull/prewarm (default: 1)
+  --ucloud-prewarm-prepare-images   Also call prepare_capacity with each image ref
+  --ucloud-prewarm-no-pull-images   Do not call pull_image for image refs
+  --slurm-log-dir <path>     Slurm stdout/err directory (default: $POST_ARTIFACT_ROOT/evaluations/slurm)
   --script <path>            sbatch script to submit
   --dry-run                  Print sbatch command/env and exit
   --help                     Show help
@@ -507,6 +531,69 @@ while [[ $# -gt 0 ]]; do
       DFM_EVALS_EEE_OUTPUT_DIR="$2"
       shift 2
       ;;
+    --ucloud-prewarm)
+      DFM_EVALS_UCLOUD_PREWARM=1
+      shift
+      ;;
+    --no-ucloud-prewarm)
+      DFM_EVALS_UCLOUD_PREWARM=0
+      shift
+      ;;
+    --ucloud-prewarm-count)
+      need_value "$1" "$#"
+      DFM_EVALS_UCLOUD_PREWARM_COUNT="$2"
+      shift 2
+      ;;
+    --ucloud-prewarm-builders)
+      need_value "$1" "$#"
+      DFM_EVALS_UCLOUD_PREWARM_BUILDERS="$2"
+      shift 2
+      ;;
+    --ucloud-prewarm-ttl)
+      need_value "$1" "$#"
+      DFM_EVALS_UCLOUD_PREWARM_TTL_SECONDS="$2"
+      shift 2
+      ;;
+    --ucloud-prewarm-image)
+      need_value "$1" "$#"
+      if [[ -n "$DFM_EVALS_UCLOUD_PREWARM_IMAGES" ]]; then
+        DFM_EVALS_UCLOUD_PREWARM_IMAGES="$DFM_EVALS_UCLOUD_PREWARM_IMAGES,$2"
+      else
+        DFM_EVALS_UCLOUD_PREWARM_IMAGES="$2"
+      fi
+      shift 2
+      ;;
+    --ucloud-prewarm-image-filter)
+      need_value "$1" "$#"
+      DFM_EVALS_UCLOUD_PREWARM_IMAGE_FILTER="$2"
+      shift 2
+      ;;
+    --ucloud-prewarm-max-filtered-images)
+      need_value "$1" "$#"
+      DFM_EVALS_UCLOUD_PREWARM_MAX_FILTERED_IMAGES="$2"
+      shift 2
+      ;;
+    --ucloud-prewarm-image-count)
+      need_value "$1" "$#"
+      DFM_EVALS_UCLOUD_PREWARM_IMAGE_COUNT="$2"
+      shift 2
+      ;;
+    --ucloud-prewarm-prepare-images)
+      DFM_EVALS_UCLOUD_PREWARM_PREPARE_IMAGES=1
+      shift
+      ;;
+    --ucloud-prewarm-no-prepare-images)
+      DFM_EVALS_UCLOUD_PREWARM_PREPARE_IMAGES=0
+      shift
+      ;;
+    --ucloud-prewarm-pull-images)
+      DFM_EVALS_UCLOUD_PREWARM_PULL_IMAGES=1
+      shift
+      ;;
+    --ucloud-prewarm-no-pull-images)
+      DFM_EVALS_UCLOUD_PREWARM_PULL_IMAGES=0
+      shift
+      ;;
     --slurm-log-dir)
       need_value "$1" "$#"
       SLURM_LOG_DIR="$2"
@@ -618,7 +705,13 @@ if [[ "$JUDGE_ENABLE_AUTO_TOOL_CHOICE" == "1" && -z "$JUDGE_TOOL_CALL_PARSER" ]]
 fi
 
 [[ -f "$SUBMIT_SCRIPT" ]] || die "submit script not found: $SUBMIT_SCRIPT"
-[[ -d "$OVERLAY_DIR" ]] || die "overlay dir not found: $OVERLAY_DIR"
+if [[ "$DRY_RUN" != "1" ]]; then
+  [[ -f "$SIF" ]] || die "SIF not found: $SIF"
+  if [[ ! -d "$DFM_EVALS_METADATA_DIR/dfm_evals-0.1.0.dist-info" ]]; then
+    metadata_exports="$(SIF="$SIF" "$SCRIPT_DIR/prepare_source_metadata.sh")"
+    eval "$metadata_exports"
+  fi
+fi
 mkdir -p "$SLURM_LOG_DIR"
 
 label_model_ref="$TARGET_MODEL"
@@ -639,6 +732,11 @@ slurm_err_path="${SLURM_LOG_DIR}/${slurm_log_label}-%j.err"
 
 env_kv=(
   "DFM_EVALS_REPO_ROOT=$REPO_ROOT"
+  "POST_ARTIFACT_ROOT=$POST_ARTIFACT_ROOT"
+  "SIF=$SIF"
+  "SINGULARITY_GPU_MODE=$SINGULARITY_GPU_MODE"
+  "HF_HOME=$HF_HOME"
+  "DFM_EVALS_METADATA_DIR=$DFM_EVALS_METADATA_DIR"
   "DFM_EVALS_RUN_ROOT=$DFM_EVALS_RUN_ROOT"
   "DFM_EVALS_LOG_ROOT=$DFM_EVALS_LOG_ROOT"
   "MODEL=$MODEL"
@@ -655,6 +753,16 @@ env_kv=(
   "DFM_EVALS_RUNNER_POLL_INTERVAL=$DFM_EVALS_RUNNER_POLL_INTERVAL"
   "DFM_EVALS_RUNNER_KILL_GRACE=$DFM_EVALS_RUNNER_KILL_GRACE"
   "DFM_EVALS_SALVAGE_PARTIAL_RESULTS=$DFM_EVALS_SALVAGE_PARTIAL_RESULTS"
+  "DFM_EVALS_UCLOUD_PREWARM=$DFM_EVALS_UCLOUD_PREWARM"
+  "DFM_EVALS_UCLOUD_PREWARM_COUNT=$DFM_EVALS_UCLOUD_PREWARM_COUNT"
+  "DFM_EVALS_UCLOUD_PREWARM_BUILDERS=$DFM_EVALS_UCLOUD_PREWARM_BUILDERS"
+  "DFM_EVALS_UCLOUD_PREWARM_TTL_SECONDS=$DFM_EVALS_UCLOUD_PREWARM_TTL_SECONDS"
+  "DFM_EVALS_UCLOUD_PREWARM_IMAGES=$DFM_EVALS_UCLOUD_PREWARM_IMAGES"
+  "DFM_EVALS_UCLOUD_PREWARM_IMAGE_FILTER=$DFM_EVALS_UCLOUD_PREWARM_IMAGE_FILTER"
+  "DFM_EVALS_UCLOUD_PREWARM_MAX_FILTERED_IMAGES=$DFM_EVALS_UCLOUD_PREWARM_MAX_FILTERED_IMAGES"
+  "DFM_EVALS_UCLOUD_PREWARM_IMAGE_COUNT=$DFM_EVALS_UCLOUD_PREWARM_IMAGE_COUNT"
+  "DFM_EVALS_UCLOUD_PREWARM_PULL_IMAGES=$DFM_EVALS_UCLOUD_PREWARM_PULL_IMAGES"
+  "DFM_EVALS_UCLOUD_PREWARM_PREPARE_IMAGES=$DFM_EVALS_UCLOUD_PREWARM_PREPARE_IMAGES"
   "TP=$TP"
   "PP=$PP"
   "DP=$DP"
@@ -698,6 +806,9 @@ fi
 if [[ -n "$RUN_LABEL" ]]; then
   env_kv+=("DFM_EVALS_RUN_LABEL=$RUN_LABEL")
 fi
+if [[ -n "${DFM_EVALS_SUITES_FILE:-}" ]]; then
+  env_kv+=("DFM_EVALS_SUITES_FILE=$DFM_EVALS_SUITES_FILE")
+fi
 if [[ -n "$OPENAI_BASE_URL_OVERRIDE" ]]; then
   env_kv+=("DFM_EVALS_OPENAI_BASE_URL=$OPENAI_BASE_URL_OVERRIDE")
 fi
@@ -721,6 +832,9 @@ if [[ -n "$JUDGE_VISIBLE_DEVICES" ]]; then
 fi
 
 echo "Submit script: $SUBMIT_SCRIPT"
+echo "SIF: $SIF"
+echo "Source metadata: $DFM_EVALS_METADATA_DIR"
+echo "Artifacts: $POST_ARTIFACT_ROOT/evaluations"
 echo "Model: $MODEL"
 echo "Eval model: $EVAL_MODEL"
 echo "Target model: $TARGET_MODEL"

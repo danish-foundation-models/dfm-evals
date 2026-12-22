@@ -1,0 +1,451 @@
+sets:
+  apertus_checkpoint_core: &checkpoint_core
+    description: Fixed checkpoint development set, paired thinking modes; benchmark-adjacent
+      Danish data, not a clean held-out claim.
+    tasks:
+    - ifeval-da
+    - inspect_evals/ifeval
+    - inspect_evals/gsm8k
+    - name: inspect_evals/mmlu_0_shot
+      args:
+      - -T
+      - shuffle=false
+    - &checkpoint_gec
+      name: gec_dala
+      args:
+      - -T
+      - split=test
+      - -T
+      - shuffle=false
+      - -T
+      - max_gen_toks=8192
+    args:
+    - --model
+    - '{{target_model}}'
+    - --limit
+    - '512'
+    - --sample-shuffle
+    - '4242'
+    - --temperature
+    - '0'
+    - --max-tokens
+    - '8192'
+  # MMLU's cot=False solver otherwise overrides --max-tokens with 16.
+  # Keep its prompt/scorer unchanged; server enable_thinking controls reasoning.
+  apertus_checkpoint_core_thinking:
+    <<: *checkpoint_core
+    description: Fixed checkpoint core with 8192 solver-level MMLU output tokens
+      for thinking-enabled servers; budget protocol v2.
+    tasks:
+    - ifeval-da
+    - inspect_evals/ifeval
+    - inspect_evals/gsm8k
+    - name: inspect_evals/mmlu_0_shot
+      args:
+      - -T
+      - shuffle=false
+      - -T
+      - max_non_cot_tokens=8192
+    - *checkpoint_gec
+  apertus_checkpoint_bfcl:
+    description: Fixed 64 examples per available V1/V2 category, including irrelevance;
+      paired modes, native argument scoring.
+    tasks:
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=simple_python
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=simple_java
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=simple_javascript
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=multiple
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=parallel
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=parallel_multiple
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=irrelevance
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=live_simple
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=live_multiple
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=live_parallel
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=live_parallel_multiple
+      - -T
+      - shuffle=false
+    - name: apertus_bfcl_category
+      args:
+      - -T
+      - categories=live_irrelevance
+      - -T
+      - shuffle=false
+    args:
+    - --model
+    - '{{target_model}}'
+    - --limit
+    - '64'
+    - --sample-shuffle
+    - '4242'
+    - --message-limit
+    - '24'
+    - --temperature
+    - '0'
+    - --max-tokens
+    - '8192'
+  apertus_checkpoint_long:
+    description: 32 fixed samples per variant; approximately 8K/32K/64K/96K prompts,
+      final prompt capped below 128K to reserve 8192 output tokens; paired modes.
+    tasks:
+    - name: ruler
+      args:
+      - -T
+      - variant=vt
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=16384
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=vt
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=40960
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=vt
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=73728
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=vt
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=106496
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=vt
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=131072
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=qa_1
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=16384
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=qa_1
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=40960
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=qa_1
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=73728
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=qa_1
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=106496
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=qa_1
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=131072
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=qa_2
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=16384
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=qa_2
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=40960
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=qa_2
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=73728
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=qa_2
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=106496
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    - name: ruler
+      args:
+      - -T
+      - variant=qa_2
+      - -T
+      - num_samples=32
+      - -T
+      - seed=4242
+      - -T
+      - max_seq_length=131072
+      - -T
+      - tokenizer_backend=hf
+      - -T
+      - tokenizer_model={{target_model}}
+      - -T
+      - completion_tokens=8192
+      - -T
+      - max_gen_toks=8192
+      - -T
+      - context_buffer_tokens=512
+    args:
+    - --model
+    - '{{target_model}}'
+    - --sample-shuffle
+    - '4242'
+    - --temperature
+    - '0'
+    - --max-tokens
+    - '8192'

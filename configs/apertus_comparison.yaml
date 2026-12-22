@@ -1,0 +1,102 @@
+sets:
+  apertus_long_context_reference:
+    description: Variable tracking and QA beyond retrieval; 32 fixed samples per variant and context
+    tasks:
+      - name: ruler
+        args: [-T, variant=vt, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=8192, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=vt, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=32768, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=vt, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=65536, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_1, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=8192, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_1, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=32768, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_1, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=65536, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_2, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=8192, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_2, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=32768, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_2, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=65536, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+    args: [--model, "{{target_model}}", --sample-shuffle, "4242", --temperature, "0", --max-tokens, "512"]
+  apertus_tau_retail:
+    description: Fifty fixed retail tasks; independent hosted user simulator and grader
+    tasks:
+      - apertus_tau_retail
+    args: [--model, "{{target_model}}", --limit, "50", --sample-shuffle, "4242", --temperature, "0", --max-tokens, "4096"]
+  apertus_long_context:
+    description: Variable tracking and QA beyond retrieval; 32 fixed samples per variant and context
+    tasks:
+      - name: ruler
+        args: [-T, variant=vt, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=8192, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=vt, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=32768, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=vt, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=65536, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=vt, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=98304, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=vt, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=131072, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_1, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=8192, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_1, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=32768, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_1, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=65536, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_1, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=98304, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_1, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=131072, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_2, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=8192, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_2, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=32768, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_2, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=65536, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_2, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=98304, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+      - name: ruler
+        args: [-T, variant=qa_2, -T, num_samples=32, -T, seed=4242, -T, max_seq_length=131072, -T, tokenizer_backend=hf, -T, "tokenizer_model={{target_model}}", -T, completion_tokens=512, -T, max_gen_toks=512, -T, context_buffer_tokens=512]
+    args: [--model, "{{target_model}}", --sample-shuffle, "4242", --temperature, "0", --max-tokens, "512"]
+  apertus_comparison_core:
+    description: Full local Inspect comparison; protocols differ from published Apertus tables
+    tasks:
+      - ifeval-da
+      - inspect_evals/ifeval
+      - inspect_evals/gsm8k
+      - name: inspect_evals/mmlu_0_shot
+        args: [-T, shuffle=false]
+      - inspect_evals/mgsm
+      - inspect_evals/bbh
+      - inspect_evals/truthfulqa
+    args: [--model, "{{target_model}}", --sample-shuffle, "4242", --temperature, "0", --max-tokens, "4096"]
+  apertus_bfcl_stratified:
+    description: BFCL pinned Inspect V1/V2 categories, 32 per category; excludes unsupported V3 multi-turn
+    tasks:
+      - name: apertus_bfcl_category
+        args: [-T, categories=simple_python, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=simple_java, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=simple_javascript, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=multiple, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=parallel, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=parallel_multiple, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=irrelevance, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=live_simple, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=live_multiple, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=live_parallel, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=live_parallel_multiple, -T, shuffle=false]
+      - name: apertus_bfcl_category
+        args: [-T, categories=live_irrelevance, -T, shuffle=false]
+    args: [--model, "{{target_model}}", --limit, "32", --sample-shuffle, "4242", --message-limit, "24", --temperature, "0", --max-tokens, "2048"]

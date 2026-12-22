@@ -1,39 +1,33 @@
 #!/usr/bin/env bash
 
-dfm_lumi_default_sif() {
-  local laif70_sif
-  for laif70_sif in \
-    "$BASE_DIR/containers/lumi-multitorch-u24r70f21m50t210-20260513_121430/lumi-multitorch-full-u24r70f21m50t210-20260513_121430.sif" \
-    "$BASE_DIR/containers/lumi-multitorch-u24r70f21m50t210-20260415_130625/lumi-multitorch-full-u24r70f21m50t210-20260415_130625.sif"
-  do
-    if [[ -f "$laif70_sif" ]]; then
-      printf '%s\n' "$laif70_sif"
-      return
-    fi
-  done
-  printf '%s\n' "$BASE_DIR/containers/lumi-multitorch-u24r64f21m43t29-20260216_093549/lumi-multitorch-full-u24r64f21m43t29-20260216_093549.sif"
+dfm_lumi_base_sif() {
+  # Kept as a compatibility alias for older helper scripts.
+  dfm_lumi_default_sif
 }
 
-dfm_lumi_default_overlay_dir() {
+dfm_lumi_default_sif() {
+  printf '%s\n' "/scratch/project_465002751/shared/sif/lumi-posttrain-u24r72-t213-vllm028.sif"
+}
+
+dfm_lumi_legacy_overlay_dir() {
   local candidate
   for candidate in \
-    "$REPO_ROOT/../../overlay_lumi_laif70" \
-    "$REPO_ROOT/overlay_lumi_laif70" \
-    "$REPO_ROOT/../overlay_lumi_laif70" \
-    "$REPO_ROOT/overlay_vllm_minimal" \
-    "$REPO_ROOT/../overlay_vllm_minimal"
+    "$REPO_ROOT/../.runtime/dfm-evals" \
+    "$REPO_ROOT/overlay_vllm_minimal"
   do
     if [[ -d "$candidate/venv/vllm-min" ]]; then
       (cd "$candidate" && pwd)
       return
     fi
   done
-  printf '%s\n' "$REPO_ROOT/../../overlay_lumi_laif70"
+  printf '%s\n' "$REPO_ROOT/../.runtime/dfm-evals"
 }
 
 dfm_lumi_default_gpu_mode() {
   local sif="${1:-}"
   case "$sif" in
+    *u24r72-t213*|\
+    *u24r71*|\
     *u24r70f21m50t210-20260513_121430*|\
     *u24r70f21m50t210-20260415_130625*)
       printf '%s\n' none

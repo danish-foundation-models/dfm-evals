@@ -14,6 +14,13 @@ resolve_post_artifact_root() {
   fi
   dir="$(cd "$dir" && pwd -P)"
 
+  case "$(basename "$dir")" in
+    dfm-evals|dfm-sdg|post|prime-rl)
+      printf '%s\n' "$(dirname "$dir")/artifacts"
+      return 0
+      ;;
+  esac
+
   while true; do
     if [[ "$(basename "$dir")" == "post" ]]; then
       printf '%s\n' "$(dirname "$dir")/artifacts"

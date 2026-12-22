@@ -21,7 +21,7 @@ fi
 
 SUBMIT_SCRIPT=${SUBMIT_SCRIPT:-$DEFAULT_SUBMIT_SCRIPT}
 BASE_DIR=/pfs/lustref1/appl/local/laifs
-OVERLAY_DIR=${OVERLAY_DIR:-$(dfm_lumi_default_overlay_dir)}
+OVERLAY_DIR=${OVERLAY_DIR:-$(dfm_lumi_legacy_overlay_dir)}
 
 MODEL=${MODEL:-Qwen/Qwen3.5-397B-A17B}
 SERVED_MODEL_NAME=${SERVED_MODEL_NAME:-$MODEL}
